@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>نظام إدارة الري والزبائن - النسخة 14</title>
+  <title>نظام إدارة الري والزبائن - النسخة 16</title>
   <style>
     :root {
       --bg: #eef4f2;
@@ -189,7 +189,7 @@
   <div class="container">
     <div class="topbar">
       <div>
-        <h1>نظام إدارة الري والزبائن (v14)</h1>
+        <h1>نظام إدارة الري والزبائن (v16)</h1>
         <div class="sub" id="roleBanner">وضع الإدارة — شعب القيل ووديانها</div>
       </div>
       <div class="nav-tabs">
@@ -526,7 +526,7 @@
       <form id="customerLoginForm" class="hidden">
         <label for="gateCustomerSelect">اختر الزبون</label>
         <select id="gateCustomerSelect" style="margin-bottom:10px;"></select>
-        <label for="gateCustomerPin">الرقم السري (افتراضياً آخر 4 أرقام من الهاتف)</label>
+        <label for="gateCustomerPin">الرقم السري</label>
         <input id="gateCustomerPin" type="password" required autocomplete="current-password" style="margin-bottom:12px;" />
         <button type="submit" class="btn ok" style="width:100%; padding:10px; font-size:14px;">عرض كشف حساب الزبون</button>
         <div id="custLoginMsg" style="color:#dc2626; font-size:12px; margin-top:8px;"></div>
@@ -1047,7 +1047,7 @@
       const banner = document.getElementById('roleBanner');
 
       function populateCustomerSelect() {
-        custSelect.innerHTML = state.customers.map(c => `<option value="${c.id}">${escapeHtml(c.name)} (${escapeHtml(c.phone || '-')})</option>`).join('');
+        custSelect.innerHTML = state.customers.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
       }
       function unlock(role, customerId) {
         currentRole = role;
@@ -1090,7 +1090,7 @@
           custMsg.textContent = '';
           unlock('customer', cid);
         } else {
-          custMsg.textContent = 'الرقم السري غير صحيح. (الافتراضي آخر 4 أرقام من رقم الهاتف)';
+          custMsg.textContent = 'الرقم السري غير صحيح.';
           document.getElementById('gateCustomerPin').value = '';
           document.getElementById('gateCustomerPin').focus();
         }
