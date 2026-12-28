@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>نظام إدارة الري والزبائن - النسخة 16</title>
+  <title>نظام إدارة الري والزبائن - النسخة 17</title>
   <style>
     :root {
       --bg: #eef4f2;
@@ -189,7 +189,7 @@
   <div class="container">
     <div class="topbar">
       <div>
-        <h1>نظام إدارة الري والزبائن (v16)</h1>
+        <h1>نظام إدارة الري والزبائن (v17)</h1>
         <div class="sub" id="roleBanner">وضع الإدارة — شعب القيل ووديانها</div>
       </div>
       <div class="nav-tabs">
@@ -524,10 +524,10 @@
       </form>
 
       <form id="customerLoginForm" class="hidden">
-        <label for="gateCustomerSelect">اختر الزبون</label>
-        <select id="gateCustomerSelect" style="margin-bottom:10px;"></select>
+        <label for="gateCustomerPhone">رقم الهاتف</label>
+        <input id="gateCustomerPhone" type="tel" required autocomplete="tel" placeholder="" style="margin-bottom:10px;" />
         <label for="gateCustomerPin">الرقم السري</label>
-        <input id="gateCustomerPin" type="password" required autocomplete="current-password" style="margin-bottom:12px;" />
+        <input id="gateCustomerPin" type="password" required autocomplete="current-password" placeholder="" style="margin-bottom:12px;" />
         <button type="submit" class="btn ok" style="width:100%; padding:10px; font-size:14px;">عرض كشف حساب الزبون</button>
         <div id="custLoginMsg" style="color:#dc2626; font-size:12px; margin-top:8px;"></div>
       </form>
@@ -1043,11 +1043,14 @@
       const customerForm = document.getElementById('customerLoginForm');
       const passInput = document.getElementById('loginPass');
       const msg = document.getElementById('loginMsg');
-      const custSelect = document.getElementById('gateCustomerSelect');
+      const custPhoneInput = document.getElementById('gateCustomerPhone');
       const banner = document.getElementById('roleBanner');
 
-      function populateCustomerSelect() {
-        custSelect.innerHTML = state.customers.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+      function normalizePhoneKey(phone) {
+        let digits = String(phone || '').replace(/[^0-9]/g, '');
+        if (digits.startsWith('00')) digits = digits.slice(2);
+        if (digits.startsWith('967') && digits.length > 9) digits = digits.slice(3);
+        return digits;
       }
       function unlock(role, customerId) {
         currentRole = role;
@@ -1072,7 +1075,17 @@
       }
 
       modeOwnerBtn.addEventListener('click', () => { modeOwnerBtn.classList.add('active'); modeCustomerBtn.classList.remove('active'); ownerForm.classList.remove('hidden'); customerForm.classList.add('hidden'); msg.textContent = ''; });
-      modeCustomerBtn.addEventListener('click', () => { populateCustomerSelect(); modeCustomerBtn.classList.add('active'); modeOwnerBtn.classList.remove('active'); customerForm.classList.remove('hidden'); ownerForm.classList.add('hidden'); msg.textContent = ''; });
+      modeCustomerBtn.addEventListener('click', () => {
+        modeCustomerBtn.classList.add('active');
+        modeOwnerBtn.classList.remove('active');
+        customerForm.classList.remove('hidden');
+        ownerForm.classList.add('hidden');
+        msg.textContent = '';
+        document.getElementById('custLoginMsg').textContent = '';
+        custPhoneInput.value = '';
+        document.getElementById('gateCustomerPin').value = '';
+        custPhoneInput.focus();
+      });
       ownerForm.addEventListener('submit', e => {
         e.preventDefault();
         const stored = localStorage.getItem(PASS_KEY) || DEFAULT_PASS;
@@ -1081,16 +1094,20 @@
       });
       customerForm.addEventListener('submit', e => {
         e.preventDefault();
-        const cid = custSelect.value;
+        const phoneKey = normalizePhoneKey(custPhoneInput.value);
         const pinVal = document.getElementById('gateCustomerPin').value.trim();
-        const cust = state.customers.find(c => c.id === cid);
         const custMsg = document.getElementById('custLoginMsg');
-        if (!cust) return;
+        const cust = state.customers.find(c => normalizePhoneKey(c.phone) === phoneKey && phoneKey !== '');
+        if (!cust) {
+          custMsg.textContent = 'رقم الهاتف أو الرقم السري غير صحيح.';
+          document.getElementById('gateCustomerPin').value = '';
+          return;
+        }
         if (pinVal === getCustomerPin(cust)) {
           custMsg.textContent = '';
-          unlock('customer', cid);
+          unlock('customer', cust.id);
         } else {
-          custMsg.textContent = 'الرقم السري غير صحيح.';
+          custMsg.textContent = 'رقم الهاتف أو الرقم السري غير صحيح.';
           document.getElementById('gateCustomerPin').value = '';
           document.getElementById('gateCustomerPin').focus();
         }
@@ -1133,7 +1150,6 @@
         if (saved && saved.role) { unlock(saved.role, saved.customerId); return; }
       } catch {}
       app.style.visibility = 'hidden';
-      populateCustomerSelect();
     })();
   </script>
 </body>
