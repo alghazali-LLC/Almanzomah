@@ -654,8 +654,7 @@
         if (Array.isArray(rawFields)) {
           rawFields.forEach(pushUnique);
         } else if (typeof rawFields === "string" && rawFields.trim()) {
-          rawFields.split(/[،,|
-]+/).forEach(pushUnique);
+          rawFields.split(/[،,|\r\n]+/).forEach(pushUnique);
         }
         pushUnique(fallbackFieldName);
         return out;
@@ -698,8 +697,7 @@
         if (!inp) return;
         const val = inp.value.trim();
         if (!val) return;
-        val.split(/[،,|
-]+/).map((s) => s.trim()).filter(Boolean).forEach((part) => {
+        val.split(/[،,|\r\n]+/).map((s) => s.trim()).filter(Boolean).forEach((part) => {
           if (!list.includes(part)) list.push(part);
         });
         inp.value = "";
@@ -1832,6 +1830,61 @@
       byId("fbApiKey").value = initialCfg.apiKey || "";
       byId("fbProjectId").value = initialCfg.projectId || "";
       byId("fbDbUrl").value = initialCfg.databaseURL || "";
+
+      
+      byId("openAuditModalBtn")?.addEventListener("click", () => {
+        if (!isOwnerAdmin) return;
+        renderAuditModalList();
+        byId("auditModal").style.display = "flex";
+      });
+      byId("closeAuditModalBtn")?.addEventListener("click", () => {
+        byId("auditModal").style.display = "none";
+      });
+      byId("clearAuditModalBtn")?.addEventListener("click", () => {
+        if (!isOwnerAdmin) return;
+        if (confirm("هل أنت متأكد من مسح سجل مراجعة المالك؟")) {
+          state.auditLog = [];
+          selectedAuditId = null;
+          syncStateToCloud("مسح سجل المراجعة");
+          renderAuditModalList();
+        }
+      });
+      byId("deleteSelectedAuditBtn")?.addEventListener("click", () => {
+        if (!isOwnerAdmin || !selectedAuditId) return;
+        state.auditLog = (state.auditLog || []).filter((a) => a.id !== selectedAuditId);
+        selectedAuditId = null;
+        syncStateToCloud("حذف سجل مراجعة");
+        renderAuditModalList();
+      });
+      byId("auditTitlesList")?.addEventListener("click", (e) => {
+        const openBtn = e.target.closest("[data-audit-open]");
+        if (openBtn) {
+          const id = openBtn.dataset.auditOpen;
+          selectedAuditId = id;
+          const item = (state.auditLog || []).find((a) => a.id === id);
+          if (item && item.unread) {
+            item.unread = false;
+            saveStateLocal();
+            updateAuditBadge();
+            if (db && canManage()) db.ref("almanzoomah_state").set(state).catch(() => {});
+          }
+          renderAuditModalList();
+          return;
+        }
+        const delBtn = e.target.closest("[data-audit-del]");
+        if (delBtn) {
+          const id = delBtn.dataset.auditDel;
+          state.auditLog = (state.auditLog || []).filter((a) => a.id !== id);
+          if (selectedAuditId === id) selectedAuditId = null;
+          syncStateToCloud("حذف سجل مراجعة");
+          renderAuditModalList();
+        }
+      });
+
+      
+      byId("addCustFieldBtn")?.addEventListener("click", () => commitDraftField("custFieldInput", draftAddFields, syncAddFieldChips));
+      byId("addEditCustFieldBtn")?.addEventListener("click", () => commitDraftField("editCustField", draftEditFields, syncEditFieldChips));
+      syncAddFieldChips();
 
       startVerseCycle();
       render();
