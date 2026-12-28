@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>نظام إدارة الري والزبائن - النسخة 17</title>
+  <title>منظومة محمد ناجي الغزالي — النسخة 18</title>
   <style>
     :root {
       --bg: #eef4f2;
@@ -40,6 +40,13 @@
       gap: 12px; background: linear-gradient(135deg, #0f766e 0%, #134e4a 100%);
       color: #fff; border-radius: 14px; padding: 14px 18px; margin-bottom: 14px;
       box-shadow: 0 8px 24px rgba(15, 118, 110, 0.18);
+    }
+    .brand-box { display: flex; align-items: center; gap: 11px; }
+    .brand-logo {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.35);
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.25);
     }
     .topbar h1 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: 0.2px; }
     .topbar .sub { font-size: 12px; color: #ccfbf1; margin-top: 2px; }
@@ -188,9 +195,17 @@
 <body>
   <div class="container">
     <div class="topbar">
-      <div>
-        <h1>نظام إدارة الري والزبائن (v17)</h1>
-        <div class="sub" id="roleBanner">وضع الإدارة — شعب القيل ووديانها</div>
+      <div class="brand-box">
+        <div class="brand-logo" aria-label="شعار منظومة محمد ناجي الغزالي">
+          <svg width="26" height="26" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M14 3C14 3 6.5 11.4 6.5 17.2C6.5 21.4 9.85 24.8 14 24.8C18.15 24.8 21.5 21.4 21.5 17.2C21.5 11.4 14 3 14 3Z" fill="#a7f3d0" stroke="#ffffff" stroke-width="1.6"/>
+            <path d="M9.8 17.8C11.2 16.5 12.6 16.5 14 17.8C15.4 19.1 16.8 19.1 18.2 17.8" stroke="#0f766e" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1>منظومة محمد ناجي الغزالي (v18)</h1>
+          <div class="sub" id="roleBanner">وضع الإدارة — شعب القيل ووديانها</div>
+        </div>
       </div>
       <div class="nav-tabs">
         <button class="tab-btn active" data-tab="customers">سجل الزبون</button>
@@ -221,6 +236,10 @@
               <label>المبلغ المقدم</label>
               <input type="number" step="0.01" id="custAdvance" value="0" />
             </div>
+          </div>
+          <div style="margin-top:10px;">
+            <label>أحوال الزبون (افصل بينها بفاصلة أو سطر جديد)</label>
+            <textarea id="custPlots" rows="2" placeholder="مثال: المحقنة العلياء، حول الوادي"></textarea>
           </div>
           <div style="margin-top:12px; display:flex; gap:8px;">
             <button type="submit" class="btn primary">حفظ الزبون</button>
@@ -261,6 +280,7 @@
         </div>
 
         <div class="summary-strip" id="customerSummaryStrip"></div>
+        <div id="customerPlotsBar" style="margin-bottom:10px; font-size:12.5px; color:#0f766e; font-weight:700;"></div>
 
         <div class="card hidden" id="customerPinCard" style="background:#f0fdf4; border-color:#86efac;">
           <h3>تغيير رقم السر الخاص بك</h3>
@@ -509,7 +529,15 @@
   <!-- بوابة دخول مزدوجة: مالك أو زبون -->
   <div id="loginGate">
     <div class="gate-card">
-      <h2 style="margin:0 0 4px; font-size:19px; text-align:center; color:#0f766e;">نظام إدارة الري والزبائن</h2>
+      <div style="display:flex; justify-content:center; margin-bottom:8px;">
+        <div style="width:54px; height:54px; border-radius:15px; background:linear-gradient(135deg,#0f766e,#134e4a); display:flex; align-items:center; justify-content:center; box-shadow:0 8px 18px rgba(15,118,110,0.25);">
+          <svg width="30" height="30" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M14 3C14 3 6.5 11.4 6.5 17.2C6.5 21.4 9.85 24.8 14 24.8C18.15 24.8 21.5 21.4 21.5 17.2C21.5 11.4 14 3 14 3Z" fill="#a7f3d0" stroke="#ffffff" stroke-width="1.6"/>
+            <path d="M9.8 17.8C11.2 16.5 12.6 16.5 14 17.8C15.4 19.1 16.8 19.1 18.2 17.8" stroke="#0f766e" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+      </div>
+      <h2 style="margin:0 0 4px; font-size:19px; text-align:center; color:#0f766e;">منظومة محمد ناجي الغزالي</h2>
       <div style="font-size:12px; color:#64748b; text-align:center; margin-bottom:14px;">اختر نوع الدخول للمتابعة</div>
       <div class="gate-tabs">
         <button type="button" class="gate-tab active" id="modeOwnerBtn">دخول المالك</button>
@@ -539,10 +567,13 @@
     const PASS_KEY = 'almanzoomah_owner_pass_v9';
     const SESSION_KEY = 'almanzoomah_session_v9';
     const DEFAULT_PASS = '1234';
+    const CLOUD_API_URL = 'https://irrigation-sync.workers.dev/state';
+    const CLOUD_SYNC_TOKEN = '';
+    const CLOUD_UPDATED_KEY = 'almanzoomah_cloud_updated_v18';
 
     const defaultState = {
       customers: [
-        { id: 'c1', name: 'أحمد الغزالي', phone: '770000001', advance: 500 }
+        { id: 'c1', name: 'أحمد الغزالي', phone: '770000001', advance: 500, plots: ['حول الوادي'] }
       ],
       bookings: [
         { id: 'b1', customerId: 'c1', plot: 'حول الوادي', amount: 2000, advance: 500, date: '2026-12-01' }
@@ -563,7 +594,10 @@
         if (!raw) return cloneDefault();
         const parsed = JSON.parse(raw);
         return {
-          customers: Array.isArray(parsed.customers) ? parsed.customers : [],
+          customers: Array.isArray(parsed.customers) ? parsed.customers.map(c => ({
+            ...c,
+            plots: Array.isArray(c.plots) ? c.plots : []
+          })) : [],
           bookings: Array.isArray(parsed.bookings) ? parsed.bookings : [],
           irrigations: Array.isArray(parsed.irrigations) ? parsed.irrigations : [],
           audits: Array.isArray(parsed.audits) ? parsed.audits : [],
@@ -575,7 +609,63 @@
     let state = loadState();
     let currentRole = 'owner';
 
-    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    let cloudPushTimer = null;
+    function getCloudHeaders() {
+      const h = { 'Content-Type': 'application/json' };
+      if (CLOUD_SYNC_TOKEN) h['Authorization'] = `Bearer ${CLOUD_SYNC_TOKEN}`;
+      return h;
+    }
+    async function pushCloudState() {
+      if (!CLOUD_API_URL || CLOUD_API_URL.includes('<subdomain>')) return;
+      try {
+        const updatedAt = Date.now();
+        localStorage.setItem(CLOUD_UPDATED_KEY, String(updatedAt));
+        const payload = {
+          updatedAt,
+          state,
+          pins: loadCustomerPasses()
+        };
+        await fetch(CLOUD_API_URL, {
+          method: 'POST',
+          headers: getCloudHeaders(),
+          body: JSON.stringify(payload)
+        });
+      } catch {}
+    }
+    function scheduleCloudPush() {
+      clearTimeout(cloudPushTimer);
+      cloudPushTimer = setTimeout(pushCloudState, 400);
+    }
+    async function pullCloudState() {
+      if (!CLOUD_API_URL || CLOUD_API_URL.includes('<subdomain>')) return;
+      try {
+        const res = await fetch(CLOUD_API_URL, { headers: getCloudHeaders() });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data || !data.state) return;
+        const remoteTs = Number(data.updatedAt || 0);
+        const localTs = Number(localStorage.getItem(CLOUD_UPDATED_KEY) || 0);
+        if (remoteTs >= localTs) {
+          state = {
+            customers: Array.isArray(data.state.customers) ? data.state.customers.map(c => ({ ...c, plots: Array.isArray(c.plots) ? c.plots : [] })) : [],
+            bookings: Array.isArray(data.state.bookings) ? data.state.bookings : [],
+            irrigations: Array.isArray(data.state.irrigations) ? data.state.irrigations : [],
+            audits: Array.isArray(data.state.audits) ? data.state.audits : [],
+            selectedCustomerId: data.state.selectedCustomerId || null
+          };
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          localStorage.setItem(CLOUD_UPDATED_KEY, String(remoteTs));
+          if (data.pins && typeof data.pins === 'object') {
+            saveCustomerPasses(data.pins);
+          }
+          renderCustomers(); renderCustomerDetail(); renderBookings(); renderAudit(); pullCloudState();
+        }
+      } catch {}
+    }
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      scheduleCloudPush();
+    }
     const CUST_PASS_KEY = 'almanzoomah_customer_pass_v14';
     function loadCustomerPasses() {
       try {
@@ -585,6 +675,7 @@
     }
     function saveCustomerPasses(map) {
       localStorage.setItem(CUST_PASS_KEY, JSON.stringify(map));
+      scheduleCloudPush();
     }
     function getDefaultCustomerPin(cust) {
       const digits = String(cust?.phone || '').replace(/[^0-9]/g, '');
@@ -682,6 +773,9 @@
       if (!cust) { card.classList.add('hidden'); return; }
       card.classList.remove('hidden');
       document.getElementById('detailCustomerTitle').textContent = `ملف الزبون: ${cust.name}`;
+      const plotsList = Array.isArray(cust.plots) && cust.plots.length ? cust.plots.join('، ') : 'غير محدد';
+      const plotsBar = document.getElementById('customerPlotsBar');
+      if (plotsBar) plotsBar.textContent = `أحوال الزبون: ${plotsList}`;
       const t = getCustomerTotals(cust.id);
       document.getElementById('customerSummaryStrip').innerHTML = `
         <div class="summary-pill">المبلغ المقدم للزبون<strong>${Number(cust.advance || 0).toFixed(2)}</strong></div>
@@ -813,12 +907,14 @@
       const name = document.getElementById('custName').value.trim();
       const phone = document.getElementById('custPhone').value.trim();
       const advance = Number(document.getElementById('custAdvance').value || 0);
+      const rawPlots = document.getElementById('custPlots').value || '';
+      const plots = [...new Set(rawPlots.split(/[,،\n]+/).map(s => s.trim()).filter(Boolean))];
       if (id) {
         const cust = state.customers.find(c => c.id === id);
-        if (cust) { cust.name = name; cust.phone = phone; cust.advance = advance; addAudit('تعديل زبون', `تم تعديل الزبون ${name}`); }
+        if (cust) { cust.name = name; cust.phone = phone; cust.advance = advance; cust.plots = plots; addAudit('تعديل زبون', `تم تعديل الزبون ${name}`); }
       } else {
         const newId = 'c_' + Date.now();
-        const newCust = { id: newId, name, phone, advance };
+        const newCust = { id: newId, name, phone, advance, plots };
         state.customers.push(newCust);
         const autoPin = getDefaultCustomerPin(newCust);
         setCustomerPin(newId, autoPin);
@@ -937,7 +1033,7 @@
       const editCust = e.target.closest('[data-edit-customer]');
       if (editCust) {
         const c = state.customers.find(x => x.id === editCust.dataset.editCustomer);
-        if (c) { document.getElementById('custId').value = c.id; document.getElementById('custName').value = c.name; document.getElementById('custPhone').value = c.phone || ''; document.getElementById('custAdvance').value = c.advance || 0; }
+        if (c) { document.getElementById('custId').value = c.id; document.getElementById('custName').value = c.name; document.getElementById('custPhone').value = c.phone || ''; document.getElementById('custAdvance').value = c.advance || 0; document.getElementById('custPlots').value = (c.plots || []).join('، '); }
         return;
       }
       const delCust = e.target.closest('[data-del-customer]');
