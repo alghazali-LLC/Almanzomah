@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>نظام إدارة الري والزبائن - النسخة 12</title>
+  <title>نظام إدارة الري والزبائن - النسخة 14</title>
   <style>
     :root {
       --bg: #eef4f2;
@@ -94,6 +94,14 @@
       flex-shrink: 0; font-weight: 700;
     }
     .btn-mini:hover { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-dark); }
+    .btn-cycle {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 3px 9px; border-radius: 6px; border: 1px solid transparent;
+      cursor: pointer; font-size: 11px; font-weight: 800; white-space: nowrap;
+    }
+    .btn-cycle.open { background: #16a34a; color: #fff; border-color: #15803d; }
+    .btn-cycle.open:hover { background: #15803d; }
+    .btn-cycle.closed { background: #dc2626; color: #fff; border-color: #b91c1c; cursor: default; opacity: 0.95; }
     .btn-mini.danger:hover { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
 
     .table-wrap {
@@ -170,7 +178,7 @@
     @media print {
       body { background: #fff; }
       .topbar, #customerForm, #addIrrigationRowBtn, #closeDetailBtn, .actions-cell,
-      th:nth-child(8), td:nth-child(8), th:nth-child(9), td:nth-child(9),
+      th:nth-child(12), td:nth-child(12), th:nth-child(13), td:nth-child(13),
       .no-print, #loginGate { display: none !important; }
       .container { max-width: 100%; margin: 0; padding: 0; }
       .card { border: 1px solid #999; box-shadow: none; }
@@ -181,7 +189,7 @@
   <div class="container">
     <div class="topbar">
       <div>
-        <h1>نظام إدارة الري والزبائن (v12)</h1>
+        <h1>نظام إدارة الري والزبائن (v14)</h1>
         <div class="sub" id="roleBanner">وضع الإدارة — شعب القيل ووديانها</div>
       </div>
       <div class="nav-tabs">
@@ -232,6 +240,7 @@
                 <th>المبلغ المقدم</th>
                 <th>الإجمالي</th>
                 <th>المتبقي</th>
+                <th>رمز الزبون</th>
                 <th>إجراءات</th>
               </tr>
             </thead>
@@ -252,6 +261,22 @@
         </div>
 
         <div class="summary-strip" id="customerSummaryStrip"></div>
+
+        <div class="card hidden" id="customerPinCard" style="background:#f0fdf4; border-color:#86efac;">
+          <h3>تغيير رقم السر الخاص بك</h3>
+          <form id="customerChangePinForm" style="display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end;">
+            <div style="min-width:160px;">
+              <label for="oldCustPin">الرقم السري الحالي</label>
+              <input type="password" id="oldCustPin" maxlength="8" required />
+            </div>
+            <div style="min-width:160px;">
+              <label for="newCustPin">الرقم السري الجديد (4 أرقام فأكثر)</label>
+              <input type="password" id="newCustPin" minlength="4" maxlength="8" required />
+            </div>
+            <button type="submit" class="btn ok">حفظ الرقم السري</button>
+            <span id="custPinMsg" style="font-size:12px; font-weight:700;"></span>
+          </form>
+        </div>
 
         <!-- جدول الجملة -->
         <div class="card" style="background:#f4faf7; border-color:#bce0d4;">
@@ -283,13 +308,17 @@
                 <tr>
                   <th>1. اسم الحول</th>
                   <th>2. التاريخ</th>
-                  <th>3. المبلغ</th>
-                  <th>4. المقدم/المدفوع</th>
-                  <th>5. المتبقي</th>
-                  <th>6. الحالة</th>
-                  <th>7. رية رقم</th>
-                  <th class="owner-only">8. تعديل</th>
-                  <th class="owner-only">9. إنهاء السايكل</th>
+                  <th>3. الساعات والدقائق</th>
+                  <th>4. نوع الري</th>
+                  <th>5. الموقع</th>
+                  <th>6. المحصول</th>
+                  <th>7. سعر الساعة</th>
+                  <th>8. المبلغ الكامل</th>
+                  <th>9. المقدم</th>
+                  <th>10. الباقي</th>
+                  <th>11. رية رقم</th>
+                  <th class="owner-only">12. تعديل</th>
+                  <th class="owner-only">13. إنهاء السيكل</th>
                 </tr>
               </thead>
               <tbody id="irrigationTbody"></tbody>
@@ -399,32 +428,60 @@
         <input type="hidden" id="irrId" />
         <div class="grid">
           <div>
-            <label>اسم الحول</label>
+            <label>1. اسم الحول</label>
             <input type="text" id="irrPlot" required />
           </div>
           <div>
-            <label>التاريخ</label>
+            <label>2. التاريخ</label>
             <input type="date" id="irrDate" required />
           </div>
           <div>
-            <label>المبلغ</label>
+            <label>3. الساعات (ساعة)</label>
+            <input type="number" min="0" step="1" id="irrHours" value="0" />
+          </div>
+          <div>
+            <label>الدقائق</label>
+            <input type="number" min="0" max="59" step="1" id="irrMinutes" value="0" />
+          </div>
+          <div>
+            <label>4. نوع الري</label>
+            <select id="irrType">
+              <option value="ليل">ليل</option>
+              <option value="نهار">نهار</option>
+              <option value="طاقة">طاقة</option>
+              <option value="ديزل">ديزل</option>
+            </select>
+          </div>
+          <div>
+            <label>5. الموقع</label>
+            <select id="irrZone">
+              <option value="وادي">وادي</option>
+              <option value="مرتفعات">مرتفعات</option>
+            </select>
+          </div>
+          <div>
+            <label>6. المحصول</label>
+            <select id="irrCrop">
+              <option value="زرع">زرع</option>
+              <option value="بن">بن</option>
+              <option value="قات">قات</option>
+            </select>
+          </div>
+          <div>
+            <label>7. سعر الساعة</label>
+            <input type="number" step="0.01" id="irrRate" value="0" />
+          </div>
+          <div>
+            <label>8. المبلغ الكامل</label>
             <input type="number" step="0.01" id="irrAmount" required />
           </div>
           <div>
-            <label>المقدم / المدفوع</label>
+            <label>9. المقدم</label>
             <input type="number" step="0.01" id="irrPaid" value="0" />
           </div>
           <div>
-            <label>رقم السايكل</label>
+            <label>11. رقم السيكل</label>
             <input type="number" min="1" id="irrCycle" value="1" />
-          </div>
-          <div>
-            <label>الحالة</label>
-            <select id="irrStatus">
-              <option value="مفتوح">مفتوح</option>
-              <option value="مرحّل">مرحّل</option>
-              <option value="مغلق">مغلق</option>
-            </select>
           </div>
         </div>
         <div class="modal-footer">
@@ -468,8 +525,11 @@
 
       <form id="customerLoginForm" class="hidden">
         <label for="gateCustomerSelect">اختر الزبون</label>
-        <select id="gateCustomerSelect" style="margin-bottom:12px;"></select>
+        <select id="gateCustomerSelect" style="margin-bottom:10px;"></select>
+        <label for="gateCustomerPin">الرقم السري (افتراضياً آخر 4 أرقام من الهاتف)</label>
+        <input id="gateCustomerPin" type="password" required autocomplete="current-password" style="margin-bottom:12px;" />
         <button type="submit" class="btn ok" style="width:100%; padding:10px; font-size:14px;">عرض كشف حساب الزبون</button>
+        <div id="custLoginMsg" style="color:#dc2626; font-size:12px; margin-top:8px;"></div>
       </form>
     </div>
   </div>
@@ -516,6 +576,41 @@
     let currentRole = 'owner';
 
     function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    const CUST_PASS_KEY = 'almanzoomah_customer_pass_v14';
+    function loadCustomerPasses() {
+      try {
+        const raw = localStorage.getItem(CUST_PASS_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch { return {}; }
+    }
+    function saveCustomerPasses(map) {
+      localStorage.setItem(CUST_PASS_KEY, JSON.stringify(map));
+    }
+    function getDefaultCustomerPin(cust) {
+      const digits = String(cust?.phone || '').replace(/[^0-9]/g, '');
+      if (digits.length >= 4) return digits.slice(-4);
+      return '0000';
+    }
+    function getCustomerPin(cust) {
+      if (!cust) return '0000';
+      const map = loadCustomerPasses();
+      if (map[cust.id]) return String(map[cust.id]);
+      const pin = getDefaultCustomerPin(cust);
+      map[cust.id] = pin;
+      saveCustomerPasses(map);
+      return pin;
+    }
+    function setCustomerPin(customerId, newPin) {
+      const map = loadCustomerPasses();
+      map[customerId] = String(newPin);
+      saveCustomerPasses(map);
+    }
+    function resetCustomerPinToPhone(cust) {
+      const pin = getDefaultCustomerPin(cust);
+      setCustomerPin(cust.id, pin);
+      return pin;
+    }
+
     function escapeHtml(str) {
       return String(str ?? '')
         .replaceAll('&', '&amp;').replaceAll('<', '&lt;')
@@ -565,10 +660,12 @@
           <td>${Number(c.advance || 0).toFixed(2)}</td>
           <td>${t.totalAmount.toFixed(2)}</td>
           <td>${t.remaining.toFixed(2)}</td>
+          <td><strong>${escapeHtml(getCustomerPin(c))}</strong></td>
           <td>
             <div class="actions-cell">
               <button class="btn-mini" type="button" title="فتح الملف" data-open-customer="${c.id}">👁</button>
               <button class="btn-mini" type="button" title="تعديل" data-edit-customer="${c.id}">✎</button>
+              <button class="btn-mini" type="button" title="إعادة تعيين الرمز لآخر 4 أرقام" data-reset-pin="${c.id}">🔑</button>
               <button class="btn-mini danger" type="button" title="حذف" data-del-customer="${c.id}">🗑</button>
             </div>
           </td>
@@ -604,18 +701,32 @@
       const tbody = document.getElementById('irrigationTbody');
       tbody.innerHTML = '';
       irrRows.forEach(row => {
-        const remaining = Math.max(0, Number(row.amount || 0) - Number(row.paid || 0));
+        const hrs = Number(row.hours || 0);
+        const mins = Number(row.minutes || 0);
+        const rate = Number(row.rate || 0);
+        const amount = Number(row.amount || 0);
+        const paid = Number(row.paid || 0);
+        const remaining = Math.max(0, amount - paid);
+        const isClosed = Boolean(row.closed);
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td>${escapeHtml(row.plot)}</td>
           <td>${escapeHtml(row.date || '-')}</td>
-          <td>${Number(row.amount || 0).toFixed(2)}</td>
-          <td>${Number(row.paid || 0).toFixed(2)}</td>
+          <td>${hrs} س / ${mins} د</td>
+          <td>${escapeHtml(row.irrigationType || 'نهار')}</td>
+          <td>${escapeHtml(row.zone || 'وادي')}</td>
+          <td>${escapeHtml(row.crop || 'زرع')}</td>
+          <td>${rate.toFixed(2)}</td>
+          <td>${amount.toFixed(2)}</td>
+          <td>${paid.toFixed(2)}</td>
           <td>${remaining.toFixed(2)}</td>
-          <td>${statusBadge(row.status)}</td>
           <td><strong>#${row.indexInCycle || 1}</strong> (دورة ${row.cycle || 1})</td>
           <td class="owner-only"><button class="btn-mini" type="button" title="تعديل الرية" data-edit-irr="${row.id}">✎</button></td>
-          <td class="owner-only"><button class="btn-mini" type="button" title="إنهاء السايكل" data-close-cycle="${row.id}" ${row.closed ? 'disabled' : ''}>⏹</button></td>
+          <td class="owner-only">
+            <button class="btn-cycle ${isClosed ? 'closed' : 'open'}" type="button" data-close-cycle="${row.id}" ${isClosed ? 'disabled' : ''}>
+              ${isClosed ? 'منتهي' : 'إنهاء السيكل'}
+            </button>
+          </td>
         `;
         tbody.appendChild(tr);
       });
@@ -707,9 +818,12 @@
         if (cust) { cust.name = name; cust.phone = phone; cust.advance = advance; addAudit('تعديل زبون', `تم تعديل الزبون ${name}`); }
       } else {
         const newId = 'c_' + Date.now();
-        state.customers.push({ id: newId, name, phone, advance });
+        const newCust = { id: newId, name, phone, advance };
+        state.customers.push(newCust);
+        const autoPin = getDefaultCustomerPin(newCust);
+        setCustomerPin(newId, autoPin);
         state.selectedCustomerId = newId;
-        addAudit('إضافة زبون', `تمت إضافة الزبون ${name}`);
+        addAudit('إضافة زبون', `تمت إضافة الزبون ${name} (رمز الدخول التلقائي: ${autoPin})`);
       }
       saveState(); e.target.reset(); document.getElementById('custId').value = '';
       renderCustomers(); renderCustomerDetail();
@@ -737,15 +851,33 @@
     document.getElementById('resetBookingBtn').addEventListener('click', () => { document.getElementById('bookingForm').reset(); document.getElementById('bookingId').value = ''; });
 
     const irrModal = document.getElementById('irrigationModal');
+    function recalcIrrigationAmount() {
+      const h = Number(document.getElementById('irrHours').value || 0);
+      const m = Number(document.getElementById('irrMinutes').value || 0);
+      const r = Number(document.getElementById('irrRate').value || 0);
+      const totalHours = h + (m / 60);
+      if (totalHours > 0 && r > 0) {
+        document.getElementById('irrAmount').value = (totalHours * r).toFixed(2);
+      }
+    }
+    ['irrHours', 'irrMinutes', 'irrRate'].forEach(id => {
+      document.getElementById(id).addEventListener('input', recalcIrrigationAmount);
+    });
+
     function openIrrigationModal(row = null) {
       document.getElementById('irrigationModalTitle').textContent = row ? 'تعديل رية' : 'إضافة رية';
       document.getElementById('irrId').value = row ? row.id : '';
       document.getElementById('irrPlot').value = row ? row.plot : '';
       document.getElementById('irrDate').value = row ? row.date : new Date().toISOString().slice(0, 10);
+      document.getElementById('irrHours').value = row ? (row.hours || 0) : 0;
+      document.getElementById('irrMinutes').value = row ? (row.minutes || 0) : 0;
+      document.getElementById('irrType').value = row ? (row.irrigationType || 'نهار') : 'نهار';
+      document.getElementById('irrZone').value = row ? (row.zone || 'وادي') : 'وادي';
+      document.getElementById('irrCrop').value = row ? (row.crop || 'زرع') : 'زرع';
+      document.getElementById('irrRate').value = row ? (row.rate || 0) : 0;
       document.getElementById('irrAmount').value = row ? row.amount : 0;
       document.getElementById('irrPaid').value = row ? row.paid : 0;
       document.getElementById('irrCycle').value = row ? (row.cycle || 1) : 1;
-      document.getElementById('irrStatus').value = row ? (row.status || 'مفتوح') : 'مفتوح';
       irrModal.classList.remove('hidden');
     }
     document.getElementById('addIrrigationRowBtn').addEventListener('click', () => openIrrigationModal(null));
@@ -759,16 +891,27 @@
       const id = document.getElementById('irrId').value;
       const plot = document.getElementById('irrPlot').value.trim();
       const date = document.getElementById('irrDate').value;
+      const hours = Number(document.getElementById('irrHours').value || 0);
+      const minutes = Number(document.getElementById('irrMinutes').value || 0);
+      const irrigationType = document.getElementById('irrType').value;
+      const zone = document.getElementById('irrZone').value;
+      const crop = document.getElementById('irrCrop').value;
+      const rate = Number(document.getElementById('irrRate').value || 0);
       const amount = Number(document.getElementById('irrAmount').value || 0);
       const paid = Number(document.getElementById('irrPaid').value || 0);
       const cycle = Number(document.getElementById('irrCycle').value || 1);
-      const status = document.getElementById('irrStatus').value;
       if (id) {
         const row = state.irrigations.find(i => i.id === id);
-        if (row) { Object.assign(row, { plot, date, amount, paid, cycle, status, closed: status === 'مغلق' }); addAudit('تعديل رية', `تم تعديل رية ${plot}`); }
+        if (row) {
+          Object.assign(row, { plot, date, hours, minutes, irrigationType, zone, crop, rate, amount, paid, cycle });
+          addAudit('تعديل رية', `تم تعديل رية ${plot}`);
+        }
       } else {
         const cycleRows = state.irrigations.filter(i => i.customerId === customerId && (i.cycle || 1) === cycle);
-        state.irrigations.push({ id: 'i_' + Date.now(), customerId, plot, date, amount, paid, cycle, indexInCycle: cycleRows.length + 1, status, closed: status === 'مغلق' });
+        state.irrigations.push({
+          id: 'i_' + Date.now(), customerId, plot, date, hours, minutes, irrigationType, zone, crop, rate,
+          amount, paid, cycle, indexInCycle: cycleRows.length + 1, status: 'مفتوح', closed: false
+        });
         addAudit('إضافة رية', `تمت إضافة رية ${plot}`);
       }
       saveState(); irrModal.classList.add('hidden'); renderCustomers(); renderCustomerDetail();
@@ -803,6 +946,17 @@
         state.customers = state.customers.filter(x => x.id !== id);
         if (state.selectedCustomerId === id) state.selectedCustomerId = null;
         saveState(); addAudit('حذف زبون', `تم حذف الزبون (${id})`); renderCustomers(); renderCustomerDetail(); return;
+      }
+      const resetPinBtn = e.target.closest('[data-reset-pin]');
+      if (resetPinBtn) {
+        const id = resetPinBtn.dataset.resetPin;
+        const c = state.customers.find(x => x.id === id);
+        if (!c) return;
+        const pin = resetCustomerPinToPhone(c);
+        addAudit('إعادة تعيين رمز زبون', `تم إعادة رمز الزبون ${c.name} إلى آخر 4 أرقام من هاتفه (${pin})`);
+        renderCustomers();
+        alert(`تم إعادة تعيين رمز الدخول للزبون ${c.name} إلى: ${pin}`);
+        return;
       }
       const editBooking = e.target.closest('[data-edit-booking]');
       if (editBooking) {
@@ -858,7 +1012,7 @@
       ];
       irrRows.forEach((r, idx) => {
         const rem = Math.max(0, Number(r.amount || 0) - Number(r.paid || 0));
-        lines.push(`${idx + 1}. ${r.plot} | دورة ${r.cycle || 1} #${r.indexInCycle || 1} | قيمة ${Number(r.amount || 0).toFixed(2)} | مدفوع ${Number(r.paid || 0).toFixed(2)} | متبقي ${rem.toFixed(2)} | ${r.status || 'مفتوح'}`);
+        lines.push(`${idx + 1}. ${r.plot} | ${r.hours || 0}س ${r.minutes || 0}د | ${r.irrigationType || 'نهار'} | ${r.zone || 'وادي'} | ${r.crop || 'زرع'} | سعر الساعة ${Number(r.rate || 0).toFixed(2)} | كامل ${Number(r.amount || 0).toFixed(2)} | مقدم ${Number(r.paid || 0).toFixed(2)} | باقي ${rem.toFixed(2)} | دورة ${r.cycle || 1} #${r.indexInCycle || 1} | ${r.closed ? 'منتهي' : 'نشط'}`);
       });
       return lines.join('\\n');
     }
@@ -902,6 +1056,7 @@
         app.style.visibility = 'visible';
         if (role === 'customer') {
           banner.textContent = 'وضع الزبون — عرض كشف الحساب فقط';
+          document.getElementById('customerPinCard')?.classList.remove('hidden');
           state.selectedCustomerId = customerId || (state.customers[0] && state.customers[0].id) || null;
           saveState();
           document.querySelectorAll('.tab-btn[data-tab]').forEach(b => b.classList.remove('active'));
@@ -910,6 +1065,7 @@
           renderCustomerDetail();
         } else {
           banner.textContent = 'وضع الإدارة — شعب القيل ووديانها';
+          document.getElementById('customerPinCard')?.classList.add('hidden');
           renderCustomers(); renderCustomerDetail(); renderBookings(); renderAudit();
         }
         syncOwnerVisibility();
@@ -923,7 +1079,45 @@
         if (passInput.value === stored) unlock('owner', null);
         else { msg.textContent = 'كلمة المرور غير صحيحة.'; passInput.value = ''; passInput.focus(); }
       });
-      customerForm.addEventListener('submit', e => { e.preventDefault(); if (custSelect.value) unlock('customer', custSelect.value); });
+      customerForm.addEventListener('submit', e => {
+        e.preventDefault();
+        const cid = custSelect.value;
+        const pinVal = document.getElementById('gateCustomerPin').value.trim();
+        const cust = state.customers.find(c => c.id === cid);
+        const custMsg = document.getElementById('custLoginMsg');
+        if (!cust) return;
+        if (pinVal === getCustomerPin(cust)) {
+          custMsg.textContent = '';
+          unlock('customer', cid);
+        } else {
+          custMsg.textContent = 'الرقم السري غير صحيح. (الافتراضي آخر 4 أرقام من رقم الهاتف)';
+          document.getElementById('gateCustomerPin').value = '';
+          document.getElementById('gateCustomerPin').focus();
+        }
+      });
+      document.getElementById('customerChangePinForm')?.addEventListener('submit', e => {
+        e.preventDefault();
+        const cust = state.customers.find(c => c.id === state.selectedCustomerId);
+        const msgEl = document.getElementById('custPinMsg');
+        if (!cust) return;
+        const oldPin = document.getElementById('oldCustPin').value.trim();
+        const newPin = document.getElementById('newCustPin').value.trim();
+        if (oldPin !== getCustomerPin(cust)) {
+          msgEl.style.color = '#dc2626';
+          msgEl.textContent = 'الرقم السري الحالي غير صحيح.';
+          return;
+        }
+        if (newPin.length < 4) {
+          msgEl.style.color = '#dc2626';
+          msgEl.textContent = 'الرقم السري الجديد يجب أن يكون 4 أرقام فأكثر.';
+          return;
+        }
+        setCustomerPin(cust.id, newPin);
+        e.target.reset();
+        msgEl.style.color = '#15803d';
+        msgEl.textContent = 'تم تحديث رقمك السري بنجاح.';
+        addAudit('تغيير رمز زبون', `قام الزبون ${cust.name} بتغيير رقمه السري`);
+      });
       document.getElementById('ownerPassForm')?.addEventListener('submit', e => {
         e.preventDefault();
         const val = document.getElementById('newOwnerPass').value.trim();
