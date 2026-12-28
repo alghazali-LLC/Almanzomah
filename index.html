@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>نظام إدارة الري والزبائن - النسخة 5</title>
+  <title>نظام إدارة الري والزبائن - النسخة 6</title>
   <style>
     :root {
       --bg: #f6f8fa;
@@ -87,12 +87,21 @@
     .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
     .summary-strip { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 10px; font-size: 13px; }
     .summary-pill { background: #f3f6f9; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
+
+    @media print {
+      body { background: #fff; }
+      .topbar, #customerForm, #addIrrigationRowBtn, #closeDetailBtn, .actions-cell,
+      th:nth-child(8), td:nth-child(8), th:nth-child(9), td:nth-child(9),
+      .no-print { display: none !important; }
+      .container { max-width: 100%; margin: 0; padding: 0; }
+      .card { border: 1px solid #999; box-shadow: none; }
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="topbar">
-      <h1>نظام إدارة الري والزبائن (v5)</h1>
+      <h1>نظام إدارة الري والزبائن (v6)</h1>
       <div class="nav-tabs">
         <button class="tab-btn active" data-tab="customers">سجل الزبون</button>
         <button class="tab-btn" data-tab="bookings">الحجز</button>
@@ -152,7 +161,11 @@
       <div class="card hidden" id="customerDetailCard">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
           <h2 id="detailCustomerTitle">ملف الزبون</h2>
-          <button class="btn" id="closeDetailBtn">إغلاق الملف</button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;" class="no-print">
+            <button class="btn primary" id="whatsappStatementBtn" type="button">إرسال واتساب</button>
+            <button class="btn" id="exportPdfBtn" type="button">تصدير PDF</button>
+            <button class="btn" id="closeDetailBtn" type="button">إغلاق الملف</button>
+          </div>
         </div>
 
         <div class="summary-strip" id="customerSummaryStrip"></div>
@@ -819,6 +832,54 @@
         saveState();
         renderAudit();
       }
+    });
+
+
+    function normalizePhoneForWa(phone) {
+      let digits = String(phone || '').replace(/[^0-9]/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('00')) digits = digits.slice(2);
+      if (digits.length === 9 && digits.startsWith('7')) digits = '967' + digits;
+      return digits;
+    }
+
+    function buildCustomerStatementText(cust) {
+      const t = getCustomerTotals(cust.id);
+      const irrRows = state.irrigations.filter(i => i.customerId === cust.id);
+      const lines = [
+        `كشف حساب الزبون: ${cust.name}`,
+        `الهاتف: ${cust.phone || '-'}`,
+        `المبلغ المقدم: ${Number(cust.advance || 0).toFixed(2)}`,
+        `إجمالي المبالغ: ${t.totalAmount.toFixed(2)}`,
+        `إجمالي المدفوع/المقدم: ${t.totalPaid.toFixed(2)}`,
+        `المتبقي: ${t.remaining.toFixed(2)}`,
+        `--- جداول الري والحسابات ---`
+      ];
+      irrRows.forEach((r, idx) => {
+        const rem = Math.max(0, Number(r.amount || 0) - Number(r.paid || 0));
+        lines.push(`${idx + 1}. ${r.plot} | دورة ${r.cycle || 1} #${r.indexInCycle || 1} | قيمة ${Number(r.amount || 0).toFixed(2)} | مدفوع ${Number(r.paid || 0).toFixed(2)} | متبقي ${rem.toFixed(2)} | ${r.status || 'مفتوح'}`);
+      });
+      return lines.join('\n');
+    }
+
+    document.getElementById('whatsappStatementBtn').addEventListener('click', () => {
+      const cust = state.customers.find(c => c.id === state.selectedCustomerId);
+      if (!cust) return;
+      const text = buildCustomerStatementText(cust);
+      const phone = normalizePhoneForWa(cust.phone);
+      const url = phone
+        ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}`
+        : `https://wa.me/?text=${encodeURIComponent(text)}`;
+      window.open(url, '_blank', 'noopener');
+      addAudit('إرسال واتساب', `تم فتح كشف حساب الزبون ${cust.name} عبر واتساب`);
+    });
+
+    document.getElementById('exportPdfBtn').addEventListener('click', () => {
+      const cust = state.customers.find(c => c.id === state.selectedCustomerId);
+      if (cust) {
+        addAudit('تصدير PDF', `تم تصدير/طباعة كشف حساب الزبون ${cust.name}`);
+      }
+      window.print();
     });
 
     renderCustomers();
