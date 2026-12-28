@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام إدارة الري والزبائن - النسخة 12</title>
+  <style>
+    :root {
+      --bg: #eef4f2;
+      --bg-grad: linear-gradient(160deg, #e6f0ec 0%, #f4f7fb 55%, #eef2f7 100%);
+      --card: #ffffff;
+      --border: #cfe0da;
+      --text: #0f2922;
+      --muted: #4b655e;
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --primary-soft: #e6f4f1;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --ok: #15803d;
+      --ok-soft: #dcfce7;
+      --warn: #b45309;
+      --warn-soft: #fef3c7;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --header-bg: #dff0ea;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg-grad);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+    }
+    .container { max-width: 1220px; margin: 14px auto; padding: 0 12px 28px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 12px; background: linear-gradient(135deg, #0f766e 0%, #134e4a 100%);
+      color: #fff; border-radius: 14px; padding: 14px 18px; margin-bottom: 14px;
+      box-shadow: 0 8px 24px rgba(15, 118, 110, 0.18);
+    }
+    .topbar h1 { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: 0.2px; }
+    .topbar .sub { font-size: 12px; color: #ccfbf1; margin-top: 2px; }
+    .nav-tabs { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+    .tab-btn {
+      border: 1px solid rgba(255,255,255,0.28); background: rgba(255,255,255,0.14);
+      color: #fff; padding: 7px 13px; border-radius: 9px; cursor: pointer;
+      font-size: 13px; font-weight: 600; transition: all 0.15s ease;
+    }
+    .tab-btn:hover { background: rgba(255,255,255,0.26); }
+    .tab-btn.active { background: #ffffff; color: #0f766e; border-color: #ffffff; }
+    .badge {
+      display: inline-block; background: #ef4444; color: #fff;
+      border-radius: 999px; padding: 1px 7px; font-size: 11px; margin-right: 4px;
+      font-weight: 700;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px 16px; margin-bottom: 14px;
+      box-shadow: 0 4px 14px rgba(15, 41, 34, 0.05);
+    }
+    .card h2, .card h3 {
+      margin: 0 0 12px; font-size: 15px; color: var(--primary-dark);
+      display: flex; align-items: center; gap: 6px;
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    input, select, textarea {
+      width: 100%; border: 1px solid #b8cec6; border-radius: 8px;
+      padding: 8px 10px; font-size: 13px; background: #fcfffe; color: var(--text);
+      text-align: right;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid rgba(15, 118, 110, 0.22); border-color: var(--primary);
+    }
+    .btn {
+      border: 1px solid var(--border); background: #f8fafc; color: var(--text);
+      padding: 7px 13px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 700;
+    }
+    .btn:hover { background: var(--primary-soft); border-color: var(--primary); }
+    .btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn.primary:hover { background: var(--primary-dark); }
+    .btn.accent { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn.ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+    .btn.danger { background: var(--danger-soft); color: var(--danger); border-color: #fca5a5; }
+    .topbar .btn.danger { background: #fee2e2; color: #b91c1c; border-color: #fecaca; }
+
+    .btn-mini {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 28px; height: 26px; padding: 0 6px; border: 1px solid #b8cec6;
+      border-radius: 6px; background: #fff; cursor: pointer; font-size: 12px; line-height: 1;
+      flex-shrink: 0; font-weight: 700;
+    }
+    .btn-mini:hover { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-dark); }
+    .btn-mini.danger:hover { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+
+    .table-wrap {
+      width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
+      border-radius: 10px; border: 1px solid var(--border);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 600px; background: #fff; }
+    th, td {
+      border: 1px solid #dce8e4; padding: 8px 8px;
+      text-align: center; white-space: nowrap;
+    }
+    th { background: var(--header-bg); color: var(--primary-dark); font-weight: 800; }
+    tbody tr:nth-child(even) { background: #f8fbfa; }
+    tbody tr:hover { background: #edf7f4; }
+
+    .pill-status {
+      display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    }
+    .st-open { background: var(--accent-soft); color: var(--accent); }
+    .st-carried { background: var(--warn-soft); color: var(--warn); }
+    .st-closed { background: var(--ok-soft); color: var(--ok); }
+
+    .actions-cell { display: inline-flex; gap: 5px; align-items: center; justify-content: center; flex-wrap: nowrap; }
+    .hidden { display: none !important; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52);
+      display: flex; align-items: center; justify-content: center; z-index: 999; padding: 12px;
+    }
+    .modal {
+      background: #fff; border-radius: 14px; border: 1px solid var(--border);
+      width: 100%; max-width: 540px; padding: 18px; box-shadow: 0 18px 40px rgba(0,0,0,0.25);
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+    .summary-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 9px; margin-bottom: 12px; }
+    .summary-pill {
+      background: linear-gradient(180deg, #f3faf7 0%, #e7f3ef 100%);
+      border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; font-size: 12.5px;
+    }
+    .summary-pill strong { display: block; font-size: 15px; color: var(--primary-dark); margin-top: 2px; }
+
+    .detail-header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 8px; margin-bottom: 10px;
+    }
+    .detail-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    /* بوابة الدخول */
+    #loginGate {
+      position: fixed; inset: 0;
+      background: linear-gradient(145deg, #0f766e 0%, #1e3a8a 100%);
+      display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 16px;
+    }
+    .gate-card {
+      background: #fff; border: 1px solid #cbd5e1; border-radius: 16px;
+      padding: 22px; width: 100%; max-width: 410px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+    }
+    .gate-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .gate-tab {
+      border: 1px solid #cbd5e1; background: #f1f5f9; color: #334155;
+      padding: 9px; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 13px;
+    }
+    .gate-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    @media (max-width: 640px) {
+      .container { padding: 0 8px 24px; }
+      table { min-width: 540px; font-size: 11.5px; }
+      th, td { padding: 7px 6px; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .topbar, #customerForm, #addIrrigationRowBtn, #closeDetailBtn, .actions-cell,
+      th:nth-child(8), td:nth-child(8), th:nth-child(9), td:nth-child(9),
+      .no-print, #loginGate { display: none !important; }
+      .container { max-width: 100%; margin: 0; padding: 0; }
+      .card { border: 1px solid #999; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div>
+        <h1>نظام إدارة الري والزبائن (v12)</h1>
+        <div class="sub" id="roleBanner">وضع الإدارة — شعب القيل ووديانها</div>
+      </div>
+      <div class="nav-tabs">
+        <button class="tab-btn active" data-tab="customers">سجل الزبون</button>
+        <button class="tab-btn owner-only" data-tab="bookings">الحجز</button>
+        <button class="tab-btn owner-only" data-tab="audit">
+          سجل مراجعة المالك <span class="badge" id="unreadAuditBadge">0</span>
+        </button>
+        <button class="btn danger no-print" id="logoutBtn" type="button">خروج</button>
+      </div>
+    </div>
+
+    <!-- صفحة/تبويب 1: سجل الزبون -->
+    <section id="tab-customers">
+      <div class="card owner-only" id="customerFormCard">
+        <h2>إضافة / تعديل زبون</h2>
+        <form id="customerForm">
+          <input type="hidden" id="custId" />
+          <div class="grid">
+            <div>
+              <label>اسم الزبون</label>
+              <input type="text" id="custName" required />
+            </div>
+            <div>
+              <label>رقم الهاتف</label>
+              <input type="tel" id="custPhone" />
+            </div>
+            <div>
+              <label>المبلغ المقدم</label>
+              <input type="number" step="0.01" id="custAdvance" value="0" />
+            </div>
+          </div>
+          <div style="margin-top:12px; display:flex; gap:8px;">
+            <button type="submit" class="btn primary">حفظ الزبون</button>
+            <button type="button" class="btn" id="resetCustomerBtn">إلغاء</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card owner-only" id="customersListCard">
+        <h2>قائمة الزبائن</h2>
+        <div class="table-wrap">
+          <table id="customersTable">
+            <thead>
+              <tr>
+                <th>الاسم</th>
+                <th>الهاتف</th>
+                <th>المبلغ المقدم</th>
+                <th>الإجمالي</th>
+                <th>المتبقي</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="customersTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ملف تفاصيل الزبون -->
+      <div class="card hidden" id="customerDetailCard">
+        <div class="detail-header">
+          <h2 id="detailCustomerTitle">ملف الزبون</h2>
+          <div class="detail-actions no-print">
+            <button class="btn ok" id="whatsappStatementBtn" type="button">إرسال واتساب</button>
+            <button class="btn accent" id="exportPdfBtn" type="button">تصدير PDF</button>
+            <button class="btn owner-only" id="closeDetailBtn" type="button">إغلاق الملف</button>
+          </div>
+        </div>
+
+        <div class="summary-strip" id="customerSummaryStrip"></div>
+
+        <!-- جدول الجملة -->
+        <div class="card" style="background:#f4faf7; border-color:#bce0d4;">
+          <h3>جدول الجملة</h3>
+          <div class="table-wrap">
+            <table id="wholesaleTable">
+              <thead>
+                <tr>
+                  <th>إجمالي الأحواض/الريات</th>
+                  <th>إجمالي المبالغ</th>
+                  <th>إجمالي المقدم/المدفوع</th>
+                  <th>إجمالي المتبقي</th>
+                </tr>
+              </thead>
+              <tbody id="wholesaleTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- جداول الري والحسابات -->
+        <div class="card">
+          <div class="detail-header">
+            <h3>جداول الري والحسابات</h3>
+            <button class="btn primary no-print owner-only" id="addIrrigationRowBtn" type="button">+ إضافة رية</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>1. اسم الحول</th>
+                  <th>2. التاريخ</th>
+                  <th>3. المبلغ</th>
+                  <th>4. المقدم/المدفوع</th>
+                  <th>5. المتبقي</th>
+                  <th>6. الحالة</th>
+                  <th>7. رية رقم</th>
+                  <th class="owner-only">8. تعديل</th>
+                  <th class="owner-only">9. إنهاء السايكل</th>
+                </tr>
+              </thead>
+              <tbody id="irrigationTbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- صفحة/تبويب 2: الحجز -->
+    <section id="tab-bookings" class="hidden owner-only">
+      <div class="card">
+        <h2>إضافة / تعديل حجز</h2>
+        <form id="bookingForm">
+          <input type="hidden" id="bookingId" />
+          <div class="grid">
+            <div>
+              <label>الزبون</label>
+              <select id="bookingCustomerId" required></select>
+            </div>
+            <div>
+              <label>اسم الحول</label>
+              <input type="text" id="bookingPlot" required />
+            </div>
+            <div>
+              <label>قيمة الحجز</label>
+              <input type="number" step="0.01" id="bookingAmount" required />
+            </div>
+            <div>
+              <label>المبلغ المقدم</label>
+              <input type="number" step="0.01" id="bookingAdvance" value="0" />
+            </div>
+            <div>
+              <label>التاريخ</label>
+              <input type="date" id="bookingDate" required />
+            </div>
+          </div>
+          <div style="margin-top:12px; display:flex; gap:8px;">
+            <button type="submit" class="btn primary">حفظ الحجز</button>
+            <button type="button" class="btn" id="resetBookingBtn">إلغاء</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>سجل الحجوزات</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الزبون</th>
+                <th>الحول</th>
+                <th>القيمة</th>
+                <th>المقدم</th>
+                <th>المتبقي</th>
+                <th>التاريخ</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="bookingsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- صفحة/تبويب 3: سجل مراجعة المالك والأمان -->
+    <section id="tab-audit" class="hidden owner-only">
+      <div class="card">
+        <h2>إعدادات أمان المالك</h2>
+        <form id="ownerPassForm" style="display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end;">
+          <div style="flex:1; min-width:220px;">
+            <label for="newOwnerPass">تغيير كلمة مرور المالك</label>
+            <input type="password" id="newOwnerPass" placeholder="أدخل كلمة مرور جديدة (4 أحرف فأكثر)" minlength="4" required />
+          </div>
+          <button type="submit" class="btn primary">حفظ كلمة المرور</button>
+          <span id="ownerPassMsg" style="font-size:12px; color:#15803d; font-weight:700;"></span>
+        </form>
+      </div>
+      <div class="card">
+        <h2>سجل مراجعة المالك</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الوقت</th>
+                <th>الإجراء</th>
+                <th>التفاصيل</th>
+                <th>الحالة</th>
+                <th>الأيقونات</th>
+              </tr>
+            </thead>
+            <tbody id="auditTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- نافذة تعديل/إضافة رية -->
+  <div class="modal-backdrop hidden" id="irrigationModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="irrigationModalTitle">تعديل رية</h3>
+        <button class="btn-mini" id="closeIrrigationModal" type="button">✕</button>
+      </div>
+      <form id="irrigationForm">
+        <input type="hidden" id="irrId" />
+        <div class="grid">
+          <div>
+            <label>اسم الحول</label>
+            <input type="text" id="irrPlot" required />
+          </div>
+          <div>
+            <label>التاريخ</label>
+            <input type="date" id="irrDate" required />
+          </div>
+          <div>
+            <label>المبلغ</label>
+            <input type="number" step="0.01" id="irrAmount" required />
+          </div>
+          <div>
+            <label>المقدم / المدفوع</label>
+            <input type="number" step="0.01" id="irrPaid" value="0" />
+          </div>
+          <div>
+            <label>رقم السايكل</label>
+            <input type="number" min="1" id="irrCycle" value="1" />
+          </div>
+          <div>
+            <label>الحالة</label>
+            <select id="irrStatus">
+              <option value="مفتوح">مفتوح</option>
+              <option value="مرحّل">مرحّل</option>
+              <option value="مغلق">مغلق</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" id="cancelIrrigationModal">إلغاء</button>
+          <button type="submit" class="btn primary">حفظ الرية</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة قراءة سجل مراجعة المالك -->
+  <div class="modal-backdrop hidden" id="auditModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>تفاصيل سجل مراجعة المالك</h3>
+        <button class="btn-mini" id="closeAuditModal" type="button">✕</button>
+      </div>
+      <div id="auditModalBody" style="font-size:13px; white-space:pre-wrap;"></div>
+      <div class="modal-footer">
+        <button class="btn primary" id="okAuditModal" type="button">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- بوابة دخول مزدوجة: مالك أو زبون -->
+  <div id="loginGate">
+    <div class="gate-card">
+      <h2 style="margin:0 0 4px; font-size:19px; text-align:center; color:#0f766e;">نظام إدارة الري والزبائن</h2>
+      <div style="font-size:12px; color:#64748b; text-align:center; margin-bottom:14px;">اختر نوع الدخول للمتابعة</div>
+      <div class="gate-tabs">
+        <button type="button" class="gate-tab active" id="modeOwnerBtn">دخول المالك</button>
+        <button type="button" class="gate-tab" id="modeCustomerBtn">دخول الزبون</button>
+      </div>
+
+      <form id="ownerLoginForm">
+        <label for="loginPass">كلمة مرور المالك</label>
+        <input id="loginPass" type="password" required autocomplete="current-password" style="margin-bottom:12px;" />
+        <button type="submit" class="btn primary" style="width:100%; padding:10px; font-size:14px;">دخول المالك</button>
+        <div id="loginMsg" style="color:#dc2626; font-size:12px; margin-top:8px;"></div>
+      </form>
+
+      <form id="customerLoginForm" class="hidden">
+        <label for="gateCustomerSelect">اختر الزبون</label>
+        <select id="gateCustomerSelect" style="margin-bottom:12px;"></select>
+        <button type="submit" class="btn ok" style="width:100%; padding:10px; font-size:14px;">عرض كشف حساب الزبون</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'irrigation_system_v5_state';
+    const PASS_KEY = 'almanzoomah_owner_pass_v9';
+    const SESSION_KEY = 'almanzoomah_session_v9';
+    const DEFAULT_PASS = '1234';
+
+    const defaultState = {
+      customers: [
+        { id: 'c1', name: 'أحمد الغزالي', phone: '770000001', advance: 500 }
+      ],
+      bookings: [
+        { id: 'b1', customerId: 'c1', plot: 'حول الوادي', amount: 2000, advance: 500, date: '2026-12-01' }
+      ],
+      irrigations: [
+        { id: 'i1', customerId: 'c1', plot: 'حول الوادي', date: '2026-12-05', amount: 1000, paid: 500, cycle: 1, indexInCycle: 1, status: 'مفتوح', closed: false }
+      ],
+      audits: [
+        { id: 'a1', time: '2026-12-28 06:00', action: 'إنشاء نظام', details: 'تم تهيئة النسخة 11 بالألوان والصفحات الكاملة.', read: false }
+      ],
+      selectedCustomerId: 'c1'
+    };
+
+    function cloneDefault() { return JSON.parse(JSON.stringify(defaultState)); }
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return cloneDefault();
+        const parsed = JSON.parse(raw);
+        return {
+          customers: Array.isArray(parsed.customers) ? parsed.customers : [],
+          bookings: Array.isArray(parsed.bookings) ? parsed.bookings : [],
+          irrigations: Array.isArray(parsed.irrigations) ? parsed.irrigations : [],
+          audits: Array.isArray(parsed.audits) ? parsed.audits : [],
+          selectedCustomerId: parsed.selectedCustomerId || null
+        };
+      } catch { return cloneDefault(); }
+    }
+
+    let state = loadState();
+    let currentRole = 'owner';
+
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replaceAll('&', '&amp;').replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+    }
+
+    function addAudit(action, details) {
+      state.audits.unshift({
+        id: 'a_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        time: new Date().toISOString().slice(0, 16).replace('T', ' '),
+        action, details, read: false
+      });
+      saveState();
+      renderAudit();
+    }
+
+    function getCustomerTotals(customerId) {
+      const cust = state.customers.find(c => c.id === customerId);
+      const custBookings = state.bookings.filter(b => b.customerId === customerId);
+      const custIrr = state.irrigations.filter(i => i.customerId === customerId);
+      const bookingAmount = custBookings.reduce((s, b) => s + Number(b.amount || 0), 0);
+      const bookingAdvance = custBookings.reduce((s, b) => s + Number(b.advance || 0), 0);
+      const irrAmount = custIrr.reduce((s, i) => s + Number(i.amount || 0), 0);
+      const irrPaid = custIrr.reduce((s, i) => s + Number(i.paid || 0), 0);
+      const baseAdvance = Number(cust?.advance || 0);
+      const totalAmount = bookingAmount + irrAmount;
+      const totalPaid = baseAdvance + bookingAdvance + irrPaid;
+      const remaining = Math.max(0, totalAmount - totalPaid);
+      return { totalAmount, totalPaid, remaining, irrCount: custIrr.length };
+    }
+
+    function statusBadge(status) {
+      const s = status || 'مفتوح';
+      const cls = s === 'مغلق' ? 'st-closed' : (s === 'مرحّل' ? 'st-carried' : 'st-open');
+      return `<span class="pill-status ${cls}">${escapeHtml(s)}</span>`;
+    }
+
+    function renderCustomers() {
+      const tbody = document.getElementById('customersTbody');
+      tbody.innerHTML = '';
+      state.customers.forEach(c => {
+        const t = getCustomerTotals(c.id);
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(c.name)}</td>
+          <td>${escapeHtml(c.phone || '-')}</td>
+          <td>${Number(c.advance || 0).toFixed(2)}</td>
+          <td>${t.totalAmount.toFixed(2)}</td>
+          <td>${t.remaining.toFixed(2)}</td>
+          <td>
+            <div class="actions-cell">
+              <button class="btn-mini" type="button" title="فتح الملف" data-open-customer="${c.id}">👁</button>
+              <button class="btn-mini" type="button" title="تعديل" data-edit-customer="${c.id}">✎</button>
+              <button class="btn-mini danger" type="button" title="حذف" data-del-customer="${c.id}">🗑</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      const select = document.getElementById('bookingCustomerId');
+      select.innerHTML = state.customers.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+    }
+
+    function renderCustomerDetail() {
+      const card = document.getElementById('customerDetailCard');
+      const cust = state.customers.find(c => c.id === state.selectedCustomerId);
+      if (!cust) { card.classList.add('hidden'); return; }
+      card.classList.remove('hidden');
+      document.getElementById('detailCustomerTitle').textContent = `ملف الزبون: ${cust.name}`;
+      const t = getCustomerTotals(cust.id);
+      document.getElementById('customerSummaryStrip').innerHTML = `
+        <div class="summary-pill">المبلغ المقدم للزبون<strong>${Number(cust.advance || 0).toFixed(2)}</strong></div>
+        <div class="summary-pill">إجمالي المبالغ<strong>${t.totalAmount.toFixed(2)}</strong></div>
+        <div class="summary-pill">إجمالي المدفوع/المقدم<strong>${t.totalPaid.toFixed(2)}</strong></div>
+        <div class="summary-pill">المتبقي<strong>${t.remaining.toFixed(2)}</strong></div>
+      `;
+      document.getElementById('wholesaleTbody').innerHTML = `
+        <tr>
+          <td>${t.irrCount}</td>
+          <td>${t.totalAmount.toFixed(2)}</td>
+          <td>${t.totalPaid.toFixed(2)}</td>
+          <td>${t.remaining.toFixed(2)}</td>
+        </tr>
+      `;
+      const irrRows = state.irrigations.filter(i => i.customerId === cust.id);
+      const tbody = document.getElementById('irrigationTbody');
+      tbody.innerHTML = '';
+      irrRows.forEach(row => {
+        const remaining = Math.max(0, Number(row.amount || 0) - Number(row.paid || 0));
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(row.plot)}</td>
+          <td>${escapeHtml(row.date || '-')}</td>
+          <td>${Number(row.amount || 0).toFixed(2)}</td>
+          <td>${Number(row.paid || 0).toFixed(2)}</td>
+          <td>${remaining.toFixed(2)}</td>
+          <td>${statusBadge(row.status)}</td>
+          <td><strong>#${row.indexInCycle || 1}</strong> (دورة ${row.cycle || 1})</td>
+          <td class="owner-only"><button class="btn-mini" type="button" title="تعديل الرية" data-edit-irr="${row.id}">✎</button></td>
+          <td class="owner-only"><button class="btn-mini" type="button" title="إنهاء السايكل" data-close-cycle="${row.id}" ${row.closed ? 'disabled' : ''}>⏹</button></td>
+        `;
+        tbody.appendChild(tr);
+      });
+      syncOwnerVisibility();
+    }
+
+    function renderBookings() {
+      const tbody = document.getElementById('bookingsTbody');
+      tbody.innerHTML = '';
+      state.bookings.forEach(b => {
+        const cust = state.customers.find(c => c.id === b.customerId);
+        const remaining = Math.max(0, Number(b.amount || 0) - Number(b.advance || 0));
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(cust ? cust.name : '-')}</td>
+          <td>${escapeHtml(b.plot)}</td>
+          <td>${Number(b.amount || 0).toFixed(2)}</td>
+          <td>${Number(b.advance || 0).toFixed(2)}</td>
+          <td>${remaining.toFixed(2)}</td>
+          <td>${escapeHtml(b.date || '-')}</td>
+          <td>
+            <div class="actions-cell">
+              <button class="btn-mini" type="button" title="تعديل" data-edit-booking="${b.id}">✎</button>
+              <button class="btn-mini danger" type="button" title="حذف" data-del-booking="${b.id}">🗑</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderAudit() {
+      const tbody = document.getElementById('auditTbody');
+      tbody.innerHTML = '';
+      let unread = 0;
+      state.audits.forEach(a => {
+        if (!a.read) unread++;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(a.time)}</td>
+          <td>${escapeHtml(a.action)}</td>
+          <td>${escapeHtml(a.details)}</td>
+          <td>${a.read ? '<span class="pill-status st-closed">مقروء</span>' : '<span class="pill-status st-carried">جديد</span>'}</td>
+          <td>
+            <div class="actions-cell">
+              <button class="btn-mini" type="button" title="قراءة" data-audit-read="${a.id}">👁</button>
+              <button class="btn-mini danger" type="button" title="حذف" data-audit-delete="${a.id}">🗑</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      document.getElementById('unreadAuditBadge').textContent = String(unread);
+    }
+
+    function syncOwnerVisibility() {
+      const isCustomer = currentRole === 'customer';
+      document.querySelectorAll('.owner-only').forEach(el => {
+        if (el.classList.contains('tab-btn')) {
+          el.classList.toggle('hidden', isCustomer);
+        } else if (el.tagName === 'TH' || el.tagName === 'TD') {
+          el.style.display = isCustomer ? 'none' : '';
+        } else {
+          el.classList.toggle('hidden', isCustomer);
+        }
+      });
+    }
+
+    document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        if (currentRole === 'customer' && tab !== 'customers') return;
+        document.querySelectorAll('.tab-btn[data-tab]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        ['customers', 'bookings', 'audit'].forEach(t => {
+          document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
+        });
+      });
+    });
+
+    document.getElementById('customerForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const id = document.getElementById('custId').value;
+      const name = document.getElementById('custName').value.trim();
+      const phone = document.getElementById('custPhone').value.trim();
+      const advance = Number(document.getElementById('custAdvance').value || 0);
+      if (id) {
+        const cust = state.customers.find(c => c.id === id);
+        if (cust) { cust.name = name; cust.phone = phone; cust.advance = advance; addAudit('تعديل زبون', `تم تعديل الزبون ${name}`); }
+      } else {
+        const newId = 'c_' + Date.now();
+        state.customers.push({ id: newId, name, phone, advance });
+        state.selectedCustomerId = newId;
+        addAudit('إضافة زبون', `تمت إضافة الزبون ${name}`);
+      }
+      saveState(); e.target.reset(); document.getElementById('custId').value = '';
+      renderCustomers(); renderCustomerDetail();
+    });
+    document.getElementById('resetCustomerBtn').addEventListener('click', () => { document.getElementById('customerForm').reset(); document.getElementById('custId').value = ''; });
+
+    document.getElementById('bookingForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const id = document.getElementById('bookingId').value;
+      const customerId = document.getElementById('bookingCustomerId').value;
+      const plot = document.getElementById('bookingPlot').value.trim();
+      const amount = Number(document.getElementById('bookingAmount').value || 0);
+      const advance = Number(document.getElementById('bookingAdvance').value || 0);
+      const date = document.getElementById('bookingDate').value;
+      if (id) {
+        const b = state.bookings.find(x => x.id === id);
+        if (b) { Object.assign(b, { customerId, plot, amount, advance, date }); addAudit('تعديل حجز', `تم تعديل حجز ${plot}`); }
+      } else {
+        state.bookings.push({ id: 'b_' + Date.now(), customerId, plot, amount, advance, date });
+        addAudit('إضافة حجز', `تمت إضافة حجز ${plot}`);
+      }
+      saveState(); e.target.reset(); document.getElementById('bookingId').value = '';
+      renderBookings(); renderCustomers(); renderCustomerDetail();
+    });
+    document.getElementById('resetBookingBtn').addEventListener('click', () => { document.getElementById('bookingForm').reset(); document.getElementById('bookingId').value = ''; });
+
+    const irrModal = document.getElementById('irrigationModal');
+    function openIrrigationModal(row = null) {
+      document.getElementById('irrigationModalTitle').textContent = row ? 'تعديل رية' : 'إضافة رية';
+      document.getElementById('irrId').value = row ? row.id : '';
+      document.getElementById('irrPlot').value = row ? row.plot : '';
+      document.getElementById('irrDate').value = row ? row.date : new Date().toISOString().slice(0, 10);
+      document.getElementById('irrAmount').value = row ? row.amount : 0;
+      document.getElementById('irrPaid').value = row ? row.paid : 0;
+      document.getElementById('irrCycle').value = row ? (row.cycle || 1) : 1;
+      document.getElementById('irrStatus').value = row ? (row.status || 'مفتوح') : 'مفتوح';
+      irrModal.classList.remove('hidden');
+    }
+    document.getElementById('addIrrigationRowBtn').addEventListener('click', () => openIrrigationModal(null));
+    document.getElementById('closeIrrigationModal').addEventListener('click', () => irrModal.classList.add('hidden'));
+    document.getElementById('cancelIrrigationModal').addEventListener('click', () => irrModal.classList.add('hidden'));
+
+    document.getElementById('irrigationForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const customerId = state.selectedCustomerId;
+      if (!customerId) return;
+      const id = document.getElementById('irrId').value;
+      const plot = document.getElementById('irrPlot').value.trim();
+      const date = document.getElementById('irrDate').value;
+      const amount = Number(document.getElementById('irrAmount').value || 0);
+      const paid = Number(document.getElementById('irrPaid').value || 0);
+      const cycle = Number(document.getElementById('irrCycle').value || 1);
+      const status = document.getElementById('irrStatus').value;
+      if (id) {
+        const row = state.irrigations.find(i => i.id === id);
+        if (row) { Object.assign(row, { plot, date, amount, paid, cycle, status, closed: status === 'مغلق' }); addAudit('تعديل رية', `تم تعديل رية ${plot}`); }
+      } else {
+        const cycleRows = state.irrigations.filter(i => i.customerId === customerId && (i.cycle || 1) === cycle);
+        state.irrigations.push({ id: 'i_' + Date.now(), customerId, plot, date, amount, paid, cycle, indexInCycle: cycleRows.length + 1, status, closed: status === 'مغلق' });
+        addAudit('إضافة رية', `تمت إضافة رية ${plot}`);
+      }
+      saveState(); irrModal.classList.add('hidden'); renderCustomers(); renderCustomerDetail();
+    });
+
+    const auditModal = document.getElementById('auditModal');
+    function openAuditModal(id) {
+      const entry = state.audits.find(a => a.id === id);
+      if (!entry) return;
+      entry.read = true; saveState();
+      document.getElementById('auditModalBody').textContent = `الوقت: ${entry.time}
+الإجراء: ${entry.action}
+التفاصيل: ${entry.details}`;
+      auditModal.classList.remove('hidden'); renderAudit();
+    }
+    document.getElementById('closeAuditModal').addEventListener('click', () => auditModal.classList.add('hidden'));
+    document.getElementById('okAuditModal').addEventListener('click', () => auditModal.classList.add('hidden'));
+    document.getElementById('closeDetailBtn').addEventListener('click', () => { state.selectedCustomerId = null; saveState(); renderCustomerDetail(); });
+
+    document.addEventListener('click', e => {
+      const openCust = e.target.closest('[data-open-customer]');
+      if (openCust) { state.selectedCustomerId = openCust.dataset.openCustomer; saveState(); renderCustomerDetail(); return; }
+      const editCust = e.target.closest('[data-edit-customer]');
+      if (editCust) {
+        const c = state.customers.find(x => x.id === editCust.dataset.editCustomer);
+        if (c) { document.getElementById('custId').value = c.id; document.getElementById('custName').value = c.name; document.getElementById('custPhone').value = c.phone || ''; document.getElementById('custAdvance').value = c.advance || 0; }
+        return;
+      }
+      const delCust = e.target.closest('[data-del-customer]');
+      if (delCust) {
+        const id = delCust.dataset.delCustomer;
+        state.customers = state.customers.filter(x => x.id !== id);
+        if (state.selectedCustomerId === id) state.selectedCustomerId = null;
+        saveState(); addAudit('حذف زبون', `تم حذف الزبون (${id})`); renderCustomers(); renderCustomerDetail(); return;
+      }
+      const editBooking = e.target.closest('[data-edit-booking]');
+      if (editBooking) {
+        const b = state.bookings.find(x => x.id === editBooking.dataset.editBooking);
+        if (b) { document.getElementById('bookingId').value = b.id; document.getElementById('bookingCustomerId').value = b.customerId; document.getElementById('bookingPlot').value = b.plot; document.getElementById('bookingAmount').value = b.amount; document.getElementById('bookingAdvance').value = b.advance || 0; document.getElementById('bookingDate').value = b.date || ''; }
+        return;
+      }
+      const delBooking = e.target.closest('[data-del-booking]');
+      if (delBooking) {
+        const id = delBooking.dataset.delBooking;
+        state.bookings = state.bookings.filter(x => x.id !== id);
+        saveState(); addAudit('حذف حجز', `تم حذف الحجز (${id})`); renderBookings(); renderCustomers(); renderCustomerDetail(); return;
+      }
+      const editIrr = e.target.closest('[data-edit-irr]');
+      if (editIrr) { const row = state.irrigations.find(x => x.id === editIrr.dataset.editIrr); if (row) openIrrigationModal(row); return; }
+      const closeCycleBtn = e.target.closest('[data-close-cycle]');
+      if (closeCycleBtn) {
+        const row = state.irrigations.find(x => x.id === closeCycleBtn.dataset.closeCycle);
+        if (!row || row.closed) return;
+        const remaining = Math.max(0, Number(row.amount || 0) - Number(row.paid || 0));
+        row.closed = true; row.status = 'مغلق';
+        const nextCycle = Number(row.cycle || 1) + 1;
+        if (remaining > 0) {
+          state.irrigations.push({ id: 'i_' + Date.now(), customerId: row.customerId, plot: row.plot, date: new Date().toISOString().slice(0, 10), amount: remaining, paid: 0, cycle: nextCycle, indexInCycle: 1, status: 'مرحّل', closed: false });
+          addAudit('إنهاء سايكل وترحيل', `أُغلق السايكل ${row.cycle} ورُحِّل ${remaining.toFixed(2)} إلى السايكل ${nextCycle}`);
+        } else { addAudit('إنهاء سايكل', `أُغلق السايكل ${row.cycle}`); }
+        saveState(); renderCustomers(); renderCustomerDetail(); return;
+      }
+      const auditRead = e.target.closest('[data-audit-read]');
+      if (auditRead) { e.preventDefault(); e.stopPropagation(); openAuditModal(auditRead.dataset.auditRead); return; }
+      const auditDel = e.target.closest('[data-audit-delete]');
+      if (auditDel) { e.preventDefault(); e.stopPropagation(); state.audits = state.audits.filter(a => a.id !== auditDel.dataset.auditDelete); saveState(); renderAudit(); }
+    });
+
+    function normalizePhoneForWa(phone) {
+      let digits = String(phone || '').replace(/[^0-9]/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('00')) digits = digits.slice(2);
+      if (digits.length === 9 && digits.startsWith('7')) digits = '967' + digits;
+      return digits;
+    }
+    function buildCustomerStatementText(cust) {
+      const t = getCustomerTotals(cust.id);
+      const irrRows = state.irrigations.filter(i => i.customerId === cust.id);
+      const lines = [
+        `كشف حساب الزبون: ${cust.name}`,
+        `الهاتف: ${cust.phone || '-'}`,
+        `المبلغ المقدم: ${Number(cust.advance || 0).toFixed(2)}`,
+        `إجمالي المبالغ: ${t.totalAmount.toFixed(2)}`,
+        `إجمالي المدفوع/المقدم: ${t.totalPaid.toFixed(2)}`,
+        `المتبقي: ${t.remaining.toFixed(2)}`,
+        `--- جداول الري والحسابات ---`
+      ];
+      irrRows.forEach((r, idx) => {
+        const rem = Math.max(0, Number(r.amount || 0) - Number(r.paid || 0));
+        lines.push(`${idx + 1}. ${r.plot} | دورة ${r.cycle || 1} #${r.indexInCycle || 1} | قيمة ${Number(r.amount || 0).toFixed(2)} | مدفوع ${Number(r.paid || 0).toFixed(2)} | متبقي ${rem.toFixed(2)} | ${r.status || 'مفتوح'}`);
+      });
+      return lines.join('\\n');
+    }
+    document.getElementById('whatsappStatementBtn').addEventListener('click', () => {
+      const cust = state.customers.find(c => c.id === state.selectedCustomerId);
+      if (!cust) return;
+      const text = buildCustomerStatementText(cust);
+      const phone = normalizePhoneForWa(cust.phone);
+      window.open(phone ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+      addAudit('إرسال واتساب', `تم فتح كشف حساب الزبون ${cust.name}`);
+    });
+    document.getElementById('exportPdfBtn').addEventListener('click', () => {
+      const cust = state.customers.find(c => c.id === state.selectedCustomerId);
+      if (cust) addAudit('تصدير PDF', `تم تصدير كشف حساب الزبون ${cust.name}`);
+      window.print();
+    });
+
+    if (!state.selectedCustomerId && state.customers.length > 0) state.selectedCustomerId = state.customers[0].id;
+    renderCustomers(); renderCustomerDetail(); renderBookings(); renderAudit();
+
+    // بوابة الدخول المزدوجة
+    (function () {
+      const app = document.querySelector('.container');
+      const gate = document.getElementById('loginGate');
+      const modeOwnerBtn = document.getElementById('modeOwnerBtn');
+      const modeCustomerBtn = document.getElementById('modeCustomerBtn');
+      const ownerForm = document.getElementById('ownerLoginForm');
+      const customerForm = document.getElementById('customerLoginForm');
+      const passInput = document.getElementById('loginPass');
+      const msg = document.getElementById('loginMsg');
+      const custSelect = document.getElementById('gateCustomerSelect');
+      const banner = document.getElementById('roleBanner');
+
+      function populateCustomerSelect() {
+        custSelect.innerHTML = state.customers.map(c => `<option value="${c.id}">${escapeHtml(c.name)} (${escapeHtml(c.phone || '-')})</option>`).join('');
+      }
+      function unlock(role, customerId) {
+        currentRole = role;
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify({ role, customerId: customerId || null }));
+        gate.style.display = 'none';
+        app.style.visibility = 'visible';
+        if (role === 'customer') {
+          banner.textContent = 'وضع الزبون — عرض كشف الحساب فقط';
+          state.selectedCustomerId = customerId || (state.customers[0] && state.customers[0].id) || null;
+          saveState();
+          document.querySelectorAll('.tab-btn[data-tab]').forEach(b => b.classList.remove('active'));
+          document.querySelector('[data-tab="customers"]').classList.add('active');
+          ['customers', 'bookings', 'audit'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== 'customers'));
+          renderCustomerDetail();
+        } else {
+          banner.textContent = 'وضع الإدارة — شعب القيل ووديانها';
+          renderCustomers(); renderCustomerDetail(); renderBookings(); renderAudit();
+        }
+        syncOwnerVisibility();
+      }
+
+      modeOwnerBtn.addEventListener('click', () => { modeOwnerBtn.classList.add('active'); modeCustomerBtn.classList.remove('active'); ownerForm.classList.remove('hidden'); customerForm.classList.add('hidden'); msg.textContent = ''; });
+      modeCustomerBtn.addEventListener('click', () => { populateCustomerSelect(); modeCustomerBtn.classList.add('active'); modeOwnerBtn.classList.remove('active'); customerForm.classList.remove('hidden'); ownerForm.classList.add('hidden'); msg.textContent = ''; });
+      ownerForm.addEventListener('submit', e => {
+        e.preventDefault();
+        const stored = localStorage.getItem(PASS_KEY) || DEFAULT_PASS;
+        if (passInput.value === stored) unlock('owner', null);
+        else { msg.textContent = 'كلمة المرور غير صحيحة.'; passInput.value = ''; passInput.focus(); }
+      });
+      customerForm.addEventListener('submit', e => { e.preventDefault(); if (custSelect.value) unlock('customer', custSelect.value); });
+      document.getElementById('ownerPassForm')?.addEventListener('submit', e => {
+        e.preventDefault();
+        const val = document.getElementById('newOwnerPass').value.trim();
+        if (val.length < 4) return;
+        localStorage.setItem(PASS_KEY, val);
+        document.getElementById('newOwnerPass').value = '';
+        document.getElementById('ownerPassMsg').textContent = 'تم تحديث كلمة مرور المالك.';
+      });
+      document.getElementById('logoutBtn')?.addEventListener('click', () => { sessionStorage.removeItem(SESSION_KEY); location.reload(); });
+
+      try {
+        const saved = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+        if (saved && saved.role) { unlock(saved.role, saved.customerId); return; }
+      } catch {}
+      app.style.visibility = 'hidden';
+      populateCustomerSelect();
+    })();
+  </script>
+</body>
+</html>
