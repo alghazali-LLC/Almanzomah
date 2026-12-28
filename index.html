@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>نظام إدارة الري والزبائن - النسخة 6</title>
+  <title>نظام إدارة الري والزبائن - النسخة 7</title>
   <style>
     :root {
       --bg: #f6f8fa;
@@ -15,7 +15,6 @@
       --primary-soft: #eff6ff;
       --danger: #dc2626;
       --danger-soft: #fef2f2;
-      --success: #15803d;
     }
     * { box-sizing: border-box; }
     body {
@@ -25,17 +24,17 @@
       color: var(--text);
       line-height: 1.5;
     }
-    .container { max-width: 1200px; margin: 16px auto; padding: 0 12px; }
+    .container { max-width: 1200px; margin: 12px auto; padding: 0 10px; }
     .topbar {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
       gap: 10px; background: var(--card); border: 1px solid var(--border);
-      border-radius: 10px; padding: 12px 16px; margin-bottom: 14px;
+      border-radius: 10px; padding: 12px 14px; margin-bottom: 12px;
     }
-    .topbar h1 { margin: 0; font-size: 18px; }
-    .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .topbar h1 { margin: 0; font-size: 17px; }
+    .nav-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
     .tab-btn {
       border: 1px solid var(--border); background: #fff; color: var(--text);
-      padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 13px;
+      padding: 6px 11px; border-radius: 8px; cursor: pointer; font-size: 13px;
     }
     .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .badge {
@@ -44,14 +43,15 @@
     }
     .card {
       background: var(--card); border: 1px solid var(--border);
-      border-radius: 10px; padding: 14px; margin-bottom: 14px;
+      border-radius: 10px; padding: 12px; margin-bottom: 12px;
     }
     .card h2, .card h3 { margin: 0 0 10px; font-size: 15px; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
     label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 3px; }
     input, select, textarea {
       width: 100%; border: 1px solid var(--border); border-radius: 6px;
       padding: 7px 9px; font-size: 13px; background: #fff; color: var(--text);
+      text-align: right;
     }
     .btn {
       border: 1px solid var(--border); background: #fff; color: var(--text);
@@ -61,19 +61,28 @@
     .btn.danger { background: var(--danger-soft); color: var(--danger); border-color: #fca5a5; }
     .btn-mini {
       display: inline-flex; align-items: center; justify-content: center;
-      width: 20px; height: 20px; padding: 0; border: 1px solid #cbd5e1;
-      border-radius: 4px; background: #fff; cursor: pointer; font-size: 10px; line-height: 1;
+      min-width: 24px; height: 24px; padding: 0 4px; border: 1px solid #cbd5e1;
+      border-radius: 4px; background: #fff; cursor: pointer; font-size: 11px; line-height: 1;
+      flex-shrink: 0;
     }
     .btn-mini:hover { background: var(--primary-soft); border-color: var(--primary); }
     .btn-mini.danger:hover { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 6px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 560px; }
     th, td {
-      border: 1px solid var(--border); padding: 5px 7px;
+      border: 1px solid var(--border); padding: 6px 6px;
       text-align: center; white-space: nowrap;
     }
     th { background: #f3f6f9; font-weight: 700; }
-    .actions-cell { display: inline-flex; gap: 3px; align-items: center; justify-content: center; }
+    .actions-cell {
+      display: inline-flex; gap: 4px; align-items: center; justify-content: center;
+      flex-wrap: nowrap;
+    }
     .hidden { display: none !important; }
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45);
@@ -85,8 +94,13 @@
     }
     .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
     .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
-    .summary-strip { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 10px; font-size: 13px; }
+    .summary-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; font-size: 12px; }
     .summary-pill { background: #f3f6f9; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
+    .detail-header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 8px; margin-bottom: 8px;
+    }
+    .detail-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
     @media print {
       body { background: #fff; }
@@ -101,7 +115,7 @@
 <body>
   <div class="container">
     <div class="topbar">
-      <h1>نظام إدارة الري والزبائن (v6)</h1>
+      <h1>نظام إدارة الري والزبائن (v7)</h1>
       <div class="nav-tabs">
         <button class="tab-btn active" data-tab="customers">سجل الزبون</button>
         <button class="tab-btn" data-tab="bookings">الحجز</button>
@@ -124,7 +138,7 @@
             </div>
             <div>
               <label>رقم الهاتف</label>
-              <input type="text" id="custPhone" />
+              <input type="tel" id="custPhone" />
             </div>
             <div>
               <label>المبلغ المقدم</label>
@@ -159,9 +173,9 @@
 
       <!-- صفحة تفاصيل الزبون -->
       <div class="card hidden" id="customerDetailCard">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <div class="detail-header">
           <h2 id="detailCustomerTitle">ملف الزبون</h2>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;" class="no-print">
+          <div class="detail-actions no-print">
             <button class="btn primary" id="whatsappStatementBtn" type="button">إرسال واتساب</button>
             <button class="btn" id="exportPdfBtn" type="button">تصدير PDF</button>
             <button class="btn" id="closeDetailBtn" type="button">إغلاق الملف</button>
@@ -190,9 +204,9 @@
 
         <!-- 2. جداول الري والحسابات (مباشرة تحت جدول الجملة) -->
         <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <div class="detail-header">
             <h3>جداول الري والحسابات</h3>
-            <button class="btn primary" id="addIrrigationRowBtn">+ إضافة رية</button>
+            <button class="btn primary no-print" id="addIrrigationRowBtn" type="button">+ إضافة رية</button>
           </div>
           <div class="table-wrap">
             <table>
@@ -299,7 +313,7 @@
     <div class="modal">
       <div class="modal-header">
         <h3 id="irrigationModalTitle">تعديل رية</h3>
-        <button class="btn-mini" id="closeIrrigationModal">✕</button>
+        <button class="btn-mini" id="closeIrrigationModal" type="button">✕</button>
       </div>
       <form id="irrigationForm">
         <input type="hidden" id="irrId" />
@@ -346,11 +360,11 @@
     <div class="modal">
       <div class="modal-header">
         <h3>تفاصيل سجل مراجعة المالك</h3>
-        <button class="btn-mini" id="closeAuditModal">✕</button>
+        <button class="btn-mini" id="closeAuditModal" type="button">✕</button>
       </div>
       <div id="auditModalBody" style="font-size:13px; white-space:pre-wrap;"></div>
       <div class="modal-footer">
-        <button class="btn primary" id="okAuditModal">إغلاق</button>
+        <button class="btn primary" id="okAuditModal" type="button">إغلاق</button>
       </div>
     </div>
   </div>
@@ -369,15 +383,19 @@
         { id: 'i1', customerId: 'c1', plot: 'حول الوادي', date: '2026-12-05', amount: 1000, paid: 500, cycle: 1, indexInCycle: 1, status: 'مفتوح', closed: false }
       ],
       audits: [
-        { id: 'a1', time: '2026-12-28 06:00', action: 'إنشاء نظام', details: 'تم تهيئة النسخة الخامسة مع دعم المبلغ المقدم وترحيل السايكل.', read: false }
+        { id: 'a1', time: '2026-12-28 06:00', action: 'إنشاء نظام', details: 'تم تهيئة النسخة السابعة مع دعم المبلغ المقدم وترحيل السايكل.', read: false }
       ],
       selectedCustomerId: 'c1'
     };
 
+    function cloneDefault() {
+      return JSON.parse(JSON.stringify(defaultState));
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(defaultState);
+        if (!raw) return cloneDefault();
         const parsed = JSON.parse(raw);
         return {
           customers: Array.isArray(parsed.customers) ? parsed.customers : [],
@@ -387,7 +405,7 @@
           selectedCustomerId: parsed.selectedCustomerId || null
         };
       } catch {
-        return structuredClone(defaultState);
+        return cloneDefault();
       }
     }
 
@@ -441,9 +459,9 @@
           <td>${t.remaining.toFixed(2)}</td>
           <td>
             <div class="actions-cell">
-              <button class="btn-mini" title="فتح الملف" data-open-customer="${c.id}">👁</button>
-              <button class="btn-mini" title="تعديل" data-edit-customer="${c.id}">✎</button>
-              <button class="btn-mini danger" title="حذف" data-del-customer="${c.id}">🗑</button>
+              <button class="btn-mini" type="button" title="فتح الملف" data-open-customer="${c.id}">👁</button>
+              <button class="btn-mini" type="button" title="تعديل" data-edit-customer="${c.id}">✎</button>
+              <button class="btn-mini danger" type="button" title="حذف" data-del-customer="${c.id}">🗑</button>
             </div>
           </td>
         `;
@@ -496,12 +514,8 @@
           <td>${remaining.toFixed(2)}</td>
           <td>${escapeHtml(row.status || 'مفتوح')}</td>
           <td><strong>#${row.indexInCycle || 1}</strong> (دورة ${row.cycle || 1})</td>
-          <td>
-            <button class="btn-mini" title="تعديل الرية" data-edit-irr="${row.id}">✎</button>
-          </td>
-          <td>
-            <button class="btn-mini" title="إنهاء السايكل" data-close-cycle="${row.id}" ${row.closed ? 'disabled' : ''}>⏹</button>
-          </td>
+          <td><button class="btn-mini" type="button" title="تعديل الرية" data-edit-irr="${row.id}">✎</button></td>
+          <td><button class="btn-mini" type="button" title="إنهاء السايكل" data-close-cycle="${row.id}" ${row.closed ? 'disabled' : ''}>⏹</button></td>
         `;
         tbody.appendChild(tr);
       });
@@ -523,8 +537,8 @@
           <td>${escapeHtml(b.date || '-')}</td>
           <td>
             <div class="actions-cell">
-              <button class="btn-mini" title="تعديل" data-edit-booking="${b.id}">✎</button>
-              <button class="btn-mini danger" title="حذف" data-del-booking="${b.id}">🗑</button>
+              <button class="btn-mini" type="button" title="تعديل" data-edit-booking="${b.id}">✎</button>
+              <button class="btn-mini danger" type="button" title="حذف" data-del-booking="${b.id}">🗑</button>
             </div>
           </td>
         `;
@@ -547,8 +561,8 @@
           <td>${a.read ? 'مقروء' : 'جديد'}</td>
           <td>
             <div class="actions-cell">
-              <button class="btn-mini" title="قراءة" data-audit-read="${a.id}">👁</button>
-              <button class="btn-mini danger" title="حذف" data-audit-delete="${a.id}">🗑</button>
+              <button class="btn-mini" type="button" title="قراءة" data-audit-read="${a.id}">👁</button>
+              <button class="btn-mini danger" type="button" title="حذف" data-audit-delete="${a.id}">🗑</button>
             </div>
           </td>
         `;
@@ -566,7 +580,6 @@
         .replaceAll('"', '&quot;');
     }
 
-    // التبويبات
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -578,7 +591,6 @@
       });
     });
 
-    // نموذج الزبون
     document.getElementById('customerForm').addEventListener('submit', e => {
       e.preventDefault();
       const id = document.getElementById('custId').value;
@@ -610,7 +622,6 @@
       document.getElementById('custId').value = '';
     });
 
-    // نموذج الحجز
     document.getElementById('bookingForm').addEventListener('submit', e => {
       e.preventDefault();
       const id = document.getElementById('bookingId').value;
@@ -643,7 +654,6 @@
       document.getElementById('bookingId').value = '';
     });
 
-    // نافذة الرية
     const irrModal = document.getElementById('irrigationModal');
     function openIrrigationModal(row = null) {
       document.getElementById('irrigationModalTitle').textContent = row ? 'تعديل رية' : 'إضافة رية';
@@ -695,7 +705,6 @@
       renderCustomerDetail();
     });
 
-    // نافذة المالك
     const auditModal = document.getElementById('auditModal');
     function openAuditModal(id) {
       const entry = state.audits.find(a => a.id === id);
@@ -703,9 +712,7 @@
       entry.read = true;
       saveState();
       document.getElementById('auditModalBody').textContent =
-        `الوقت: ${entry.time}
-الإجراء: ${entry.action}
-التفاصيل: ${entry.details}`;
+        `الوقت: ${entry.time}\nالإجراء: ${entry.action}\nالتفاصيل: ${entry.details}`;
       auditModal.classList.remove('hidden');
       renderAudit();
     }
@@ -717,7 +724,6 @@
       renderCustomerDetail();
     });
 
-    // تفويض النقرات الموحد
     document.addEventListener('click', e => {
       const openCust = e.target.closest('[data-open-customer]');
       if (openCust) {
@@ -833,7 +839,6 @@
         renderAudit();
       }
     });
-
 
     function normalizePhoneForWa(phone) {
       let digits = String(phone || '').replace(/[^0-9]/g, '');
