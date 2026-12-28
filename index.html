@@ -94,6 +94,33 @@
     .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
     .modal-card { width: 100%; max-width: 760px; max-height: 90vh; overflow: auto; margin: 0; }
     .mono { direction: ltr; unicode-bidi: embed; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  
+    .audit-trigger-btn {
+      position: relative; display: inline-flex; align-items: center; gap: 8px;
+      background: #0f172a; color: #fff; border: 1px solid #cbd5e1;
+      border-radius: 10px; padding: 9px 14px; font-weight: 700;
+    }
+    .audit-badge-count {
+      background: #dc2626; color: #fff; border-radius: 999px;
+      min-width: 22px; height: 22px; padding: 0 6px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 0.78rem; font-weight: 800; line-height: 1;
+    }
+    .audit-title-btn {
+      width: 100%; text-align: right; background: #f8fafc; color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .audit-title-btn.unread { border-right: 4px solid #dc2626; background: #fef2f2; }
+    .audit-title-btn.read { border-right: 4px solid #0f766e; }
+    .audit-title-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .audit-title-text { font-weight: 700; font-size: 0.92rem; overflow-wrap: anywhere; }
+    .audit-detail-box {
+      background: #f8fafc; border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; margin-top: 8px; font-size: 0.86rem;
+      overflow-wrap: anywhere; word-break: break-word; white-space: pre-wrap; max-width: 100%;
+    }
+
   </style>
 </head>
 <body>
@@ -320,11 +347,14 @@
       </div>
       <div id="adminMsg" class="msg"></div>
       <div id="ownerAuditBox" class="box-soft hidden" style="margin-top:12px;">
-        <div class="card-head">
-          <h3>سجل مراجعة المالك</h3>
-          <button id="clearAuditBtn" type="button" class="btn-danger">مسح السجل</button>
+        <div class="card-head" style="margin-bottom:0;">
+          <button id="openAuditModalBtn" type="button" class="audit-trigger-btn">
+            <span>🔔 سجل مراجعة المالك</span>
+            <span id="auditUnreadBadge" class="audit-badge-count hidden">0</span>
+          </button>
+          <button id="clearAuditBtn" type="button" class="btn-danger">مسح الكل</button>
         </div>
-        <div id="ownerAuditList"></div>
+        <div id="ownerAuditList" class="hidden"></div>
       </div>
     </section>
   </main>
@@ -700,13 +730,15 @@
 
       function normalizeAudit(raw) {
         if (!Array.isArray(raw)) return [];
-        return raw.filter(Boolean).map((a) => ({
+        return raw.filter(Boolean).map((a, i) => ({
+          id: String(a.id || `aud_${i}_${Date.now()}`),
           time: String(a.time || new Date().toLocaleString("ar-YE")),
           actor: String(a.actor || "المالك"),
           action: String(a.action || ""),
           before: String(a.before || "-"),
-          after: String(a.after || "-")
-        }));
+          after: String(a.after || "-"),
+          unread: Boolean(a.unread)
+        })).slice(0, 100);
       }
 
       function normalizeCustomers(raw) {
@@ -755,12 +787,15 @@
       function recordAudit(action, beforeObj, afterObj) {
         state.auditLog = state.auditLog || [];
         state.auditLog.unshift({
+          id: "aud_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7),
           time: new Date().toLocaleString("ar-YE"),
           actor: currentActorName(),
           action,
           before: beforeObj ? JSON.stringify(beforeObj) : "-",
-          after: afterObj ? JSON.stringify(afterObj) : "-"
+          after: afterObj ? JSON.stringify(afterObj) : "-",
+          unread: true
         });
+        state.auditLog = state.auditLog.slice(0, 100);
       }
 
       function calcHoursBetween(startVal, endVal) {
@@ -870,16 +905,61 @@
         }).join("");
       }
 
-      function renderAuditHtml() {
+      let selectedAuditId = null;
+
+      function updateAuditBadge() {
         const list = state.auditLog || [];
-        if (!list.length) return '<div style="color:var(--muted);font-size:0.88rem;">لا توجد تغييرات مسجلة بعد.</div>';
-        return list.map((a) => `<div class="audit-item">
-          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-            <strong>${escapeHtml(a.action)} — (${escapeHtml(a.actor)})</strong>
-            <span class="log-time">${escapeHtml(a.time)}</span>
-          </div>
-          <div class="audit-diff"><div><strong>قبل:</strong> <span class="mono">${escapeHtml(a.before)}</span></div><div><strong>بعد:</strong> <span class="mono">${escapeHtml(a.after)}</span></div></div>
-        </div>`).join("");
+        const unreadCount = list.filter((a) => a && a.unread).length;
+        const badge = byId("auditUnreadBadge");
+        if (!badge) return;
+        badge.textContent = String(unreadCount);
+        badge.classList.toggle("hidden", unreadCount <= 0);
+      }
+
+      function renderAuditDetailPanel() {
+        const panel = byId("auditDetailPanel");
+        if (!panel) return;
+        const item = (state.auditLog || []).find((a) => a.id === selectedAuditId);
+        if (!item) {
+          panel.classList.add("hidden");
+          return;
+        }
+        panel.classList.remove("hidden");
+        byId("auditDetailTitle").textContent = item.action || "تفاصيل السجل";
+        byId("auditDetailMeta").textContent = `${item.actor} — ${item.time}`;
+        byId("auditDetailBefore").textContent = item.before || "-";
+        byId("auditDetailAfter").textContent = item.after || "-";
+      }
+
+      function renderAuditModalList() {
+        const wrap = byId("auditTitlesList");
+        if (!wrap) return;
+        const list = state.auditLog || [];
+        if (!list.length) {
+          wrap.innerHTML = '<div style="color:var(--muted);font-size:0.88rem;">لا توجد سجلات مراجعة حالياً.</div>';
+          renderAuditDetailPanel();
+          return;
+        }
+        wrap.innerHTML = list.map((a) => {
+          const cls = a.unread ? "unread" : "read";
+          const tag = a.unread ? '<span class="audit-badge-count">جديد</span>' : '<span class="log-time">مقروء</span>';
+          return `<div style="display:flex;gap:6px;align-items:center;margin-bottom:8px;">
+            <button type="button" class="audit-title-btn ${cls}" data-audit-open="${escapeHtml(a.id)}">
+              <span class="audit-title-main">
+                <span class="audit-title-text">${escapeHtml(a.action || "تعديل")}</span>
+                <span class="log-time">${escapeHtml(a.actor)} • ${escapeHtml(a.time)}</span>
+              </span>
+              ${tag}
+            </button>
+            <button type="button" class="btn-danger" data-audit-del="${escapeHtml(a.id)}" title="حذف">حذف</button>
+          </div>`;
+        }).join("");
+        renderAuditDetailPanel();
+      }
+
+      function renderAuditHtml() {
+        updateAuditBadge();
+        return "";
       }
 
       function setAdminMsg(text, isErr = false) {
@@ -1584,5 +1664,30 @@
       initFirebase(initialCfg);
     })();
   </script>
+
+  <div id="auditModal" class="modal-backdrop">
+    <div class="card modal-card">
+      <div class="card-head">
+        <h3>سجل مراجعة المالك (العناوين)</h3>
+        <div class="row-actions">
+          <button id="clearAuditModalBtn" type="button" class="btn-danger">مسح الكل</button>
+          <button id="closeAuditModalBtn" type="button" class="btn-secondary">إغلاق</button>
+        </div>
+      </div>
+      <div id="auditTitlesList"></div>
+      <div id="auditDetailPanel" class="hidden" style="margin-top:14px;border-top:1px solid var(--border);padding-top:12px;">
+        <div class="card-head">
+          <h3 id="auditDetailTitle">تفاصيل السجل</h3>
+          <button id="deleteSelectedAuditBtn" type="button" class="btn-danger">حذف هذا السجل</button>
+        </div>
+        <div id="auditDetailMeta" class="log-time"></div>
+        <div class="audit-detail-box"><strong>قبل:</strong>
+<span id="auditDetailBefore" class="mono"></span></div>
+        <div class="audit-detail-box"><strong>بعد:</strong>
+<span id="auditDetailAfter" class="mono"></span></div>
+      </div>
+    </div>
+  </div>
+
 </body>
 </html>
