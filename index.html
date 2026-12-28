@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>منظومة محمد ناجي الغزالي — النسخة 18</title>
+  <title>منظومة محمد ناجي الغزالي — النسخة 20</title>
   <style>
     :root {
       --bg: #eef4f2;
@@ -182,6 +182,15 @@
       th, td { padding: 7px 6px; }
     }
 
+    .sync-bar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; background: #f0fdf4; border: 1px solid #86efac; color: #14532d;
+      border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; font-size: 12px; font-weight: 700;
+    }
+    .sync-bar.offline { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+    .msg-box { display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; padding: 8px; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; }
+    .msg-item { background: #fff; border: 1px solid #dce8e4; border-radius: 8px; padding: 8px 10px; font-size: 12.5px; }
+    .msg-meta { font-size: 11px; color: var(--muted); margin-bottom: 3px; font-weight: 700; }
     @media print {
       body { background: #fff; }
       .topbar, #customerForm, #addIrrigationRowBtn, #closeDetailBtn, .actions-cell,
@@ -203,17 +212,26 @@
           </svg>
         </div>
         <div>
-          <h1>منظومة محمد ناجي الغزالي (v18)</h1>
+          <h1>منظومة محمد ناجي الغزالي (v20)</h1>
           <div class="sub" id="roleBanner">وضع الإدارة — شعب القيل ووديانها</div>
         </div>
       </div>
       <div class="nav-tabs">
         <button class="tab-btn active" data-tab="customers">سجل الزبون</button>
-        <button class="tab-btn owner-only" data-tab="bookings">الحجز</button>
+        <button class="tab-btn supervisor-access" data-tab="bookings">الحجز</button>
+        <button class="tab-btn supervisor-access" data-tab="messages">المراسلات</button>
         <button class="tab-btn owner-only" data-tab="audit">
           سجل مراجعة المالك <span class="badge" id="unreadAuditBadge">0</span>
         </button>
         <button class="btn danger no-print" id="logoutBtn" type="button">خروج</button>
+      </div>
+    </div>
+
+    <div class="sync-bar" id="cloudSyncBar">
+      <span id="cloudStatusText">السحابة: جاري الفحص...</span>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn" type="button" id="syncNowBtn">مزامنة الآن</button>
+        <button class="btn" type="button" id="openCloudConfigBtn">إعداد السحابة</button>
       </div>
     </div>
 
@@ -235,6 +253,12 @@
             <div>
               <label>المبلغ المقدم</label>
               <input type="number" step="0.01" id="custAdvance" value="0" />
+            </div>
+            <div style="display:flex; align-items:flex-end; padding-bottom:6px;">
+              <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
+                <input type="checkbox" id="custExempt" style="width:auto;" />
+                <span>معفي من الرسوم</span>
+              </label>
             </div>
           </div>
           <div style="margin-top:10px;">
@@ -259,11 +283,35 @@
                 <th>المبلغ المقدم</th>
                 <th>الإجمالي</th>
                 <th>المتبقي</th>
+                <th>الصفة / الحالة</th>
                 <th>رمز الزبون</th>
                 <th>إجراءات</th>
               </tr>
             </thead>
             <tbody id="customersTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- مربع الحجوزات في الصفحة الرئيسية (المالك، المشرف، الزبون) -->
+      <div class="card" id="homeBookingsCard">
+        <div class="detail-header">
+          <h2>مربع الحجوزات (المالك والمشرف والزبائن)</h2>
+          <button class="btn primary supervisor-access" type="button" id="jumpBookingsTabBtn">+ إدارة الحجوزات</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الزبون</th>
+                <th>الحول</th>
+                <th>القيمة</th>
+                <th>المقدم</th>
+                <th>المتبقي</th>
+                <th>التاريخ</th>
+              </tr>
+            </thead>
+            <tbody id="homeBookingsTbody"></tbody>
           </table>
         </div>
       </div>
@@ -281,6 +329,7 @@
 
         <div class="summary-strip" id="customerSummaryStrip"></div>
         <div id="customerPlotsBar" style="margin-bottom:10px; font-size:12.5px; color:#0f766e; font-weight:700;"></div>
+        <div id="customerStatusBar" style="margin-bottom:10px; font-size:12.5px; font-weight:700;"></div>
 
         <div class="card hidden" id="customerPinCard" style="background:#f0fdf4; border-color:#86efac;">
           <h3>تغيير رقم السر الخاص بك</h3>
@@ -401,6 +450,30 @@
             <tbody id="bookingsTbody"></tbody>
           </table>
         </div>
+      </div>
+    </section>
+
+    <!-- صفحة/تبويب المراسلات: الزبون والمالك والمشرف -->
+    <section id="tab-messages" class="hidden">
+      <div class="card">
+        <h2>مراسلة بين الزبون والمالك والمشرف</h2>
+        <div class="msg-box" id="messagesList"></div>
+        <form id="messageForm" style="margin-top:10px; display:grid; grid-template-columns: 160px 1fr auto; gap:8px; align-items:end;">
+          <div>
+            <label>إلى</label>
+            <select id="msgRecipient">
+              <option value="الجميع">الجميع (المالك والمشرف والزبون)</option>
+              <option value="المالك">المالك</option>
+              <option value="المشرف">المشرف</option>
+              <option value="الزبون">الزبون</option>
+            </select>
+          </div>
+          <div>
+            <label>نص الرسالة</label>
+            <input type="text" id="msgText" placeholder="اكتب رسالتك هنا..." required />
+          </div>
+          <button type="submit" class="btn primary">إرسال</button>
+        </form>
       </div>
     </section>
 
@@ -526,7 +599,31 @@
     </div>
   </div>
 
-  <!-- بوابة دخول مزدوجة: مالك أو زبون -->
+  <!-- نافذة إعداد السحابة -->
+  <div class="modal-backdrop hidden" id="cloudModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>إعدادات المزامنة السحابية (Cloudflare)</h3>
+        <button class="btn-mini" id="closeCloudModal" type="button">✕</button>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div>
+          <label>رابط Cloudflare Worker (CLOUD_API_URL)</label>
+          <input type="url" id="cfgCloudUrl" placeholder="https://irrigation-sync.xxx.workers.dev/state" />
+        </div>
+        <div>
+          <label>رمز المزامنة (SYNC_TOKEN)</label>
+          <input type="password" id="cfgCloudToken" placeholder="اتركه فارغاً إذا لم يكن مطلوباً" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" id="cancelCloudModal">إلغاء</button>
+        <button type="button" class="btn primary" id="saveCloudConfigBtn">حفظ ومزامنة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- بوابة دخول ثلاثية: مالك أو مشرف أو زبون -->
   <div id="loginGate">
     <div class="gate-card">
       <div style="display:flex; justify-content:center; margin-bottom:8px;">
@@ -539,9 +636,10 @@
       </div>
       <h2 style="margin:0 0 4px; font-size:19px; text-align:center; color:#0f766e;">منظومة محمد ناجي الغزالي</h2>
       <div style="font-size:12px; color:#64748b; text-align:center; margin-bottom:14px;">اختر نوع الدخول للمتابعة</div>
-      <div class="gate-tabs">
-        <button type="button" class="gate-tab active" id="modeOwnerBtn">دخول المالك</button>
-        <button type="button" class="gate-tab" id="modeCustomerBtn">دخول الزبون</button>
+      <div class="gate-tabs" style="grid-template-columns: 1fr 1fr 1fr;">
+        <button type="button" class="gate-tab active" id="modeOwnerBtn">المالك</button>
+        <button type="button" class="gate-tab" id="modeSupervisorBtn">المشرف</button>
+        <button type="button" class="gate-tab" id="modeCustomerBtn">الزبون</button>
       </div>
 
       <form id="ownerLoginForm">
@@ -549,6 +647,13 @@
         <input id="loginPass" type="password" required autocomplete="current-password" style="margin-bottom:12px;" />
         <button type="submit" class="btn primary" style="width:100%; padding:10px; font-size:14px;">دخول المالك</button>
         <div id="loginMsg" style="color:#dc2626; font-size:12px; margin-top:8px;"></div>
+      </form>
+
+      <form id="supervisorLoginForm" class="hidden">
+        <label for="supervisorPass">رمز المشرف</label>
+        <input id="supervisorPass" type="password" required autocomplete="current-password" style="margin-bottom:12px;" />
+        <button type="submit" class="btn accent" style="width:100%; padding:10px; font-size:14px;">دخول المشرف</button>
+        <div id="supLoginMsg" style="color:#dc2626; font-size:12px; margin-top:8px;"></div>
       </form>
 
       <form id="customerLoginForm" class="hidden">
@@ -567,13 +672,17 @@
     const PASS_KEY = 'almanzoomah_owner_pass_v9';
     const SESSION_KEY = 'almanzoomah_session_v9';
     const DEFAULT_PASS = '1234';
-    const CLOUD_API_URL = 'https://irrigation-sync.workers.dev/state';
-    const CLOUD_SYNC_TOKEN = '';
+    const CLOUD_URL_KEY = 'almanzoomah_cloud_url_v19';
+    const CLOUD_TOKEN_KEY = 'almanzoomah_cloud_token_v19';
+    const SUP_PASS_KEY = 'almanzoomah_supervisor_pass_v19';
+    const DEFAULT_SUP_PASS = '2222';
+    const CLOUD_API_URL = localStorage.getItem(CLOUD_URL_KEY) || 'https://irrigation-sync.workers.dev/state';
+    const CLOUD_SYNC_TOKEN = localStorage.getItem(CLOUD_TOKEN_KEY) || '';
     const CLOUD_UPDATED_KEY = 'almanzoomah_cloud_updated_v18';
 
     const defaultState = {
       customers: [
-        { id: 'c1', name: 'أحمد الغزالي', phone: '770000001', advance: 500, plots: ['حول الوادي'] }
+        { id: 'c1', name: 'أحمد الغزالي', phone: '770000001', advance: 500, plots: ['حول الوادي'], isSupervisor: false, exempt: false }
       ],
       bookings: [
         { id: 'b1', customerId: 'c1', plot: 'حول الوادي', amount: 2000, advance: 500, date: '2026-12-01' }
@@ -581,8 +690,11 @@
       irrigations: [
         { id: 'i1', customerId: 'c1', plot: 'حول الوادي', date: '2026-12-05', amount: 1000, paid: 500, cycle: 1, indexInCycle: 1, status: 'مفتوح', closed: false }
       ],
+      messages: [
+        { id: 'm1', sender: 'المالك', recipient: 'الجميع', text: 'مرحباً بكم في منظومة محمد ناجي الغزالي.', time: '2026-12-28 06:00' }
+      ],
       audits: [
-        { id: 'a1', time: '2026-12-28 06:00', action: 'إنشاء نظام', details: 'تم تهيئة النسخة 11 بالألوان والصفحات الكاملة.', read: false }
+        { id: 'a1', time: '2026-12-28 06:00', action: 'إنشاء نظام', details: 'تم تهيئة النسخة 20 بالألوان والصفحات الكاملة.', read: false }
       ],
       selectedCustomerId: 'c1'
     };
@@ -596,10 +708,13 @@
         return {
           customers: Array.isArray(parsed.customers) ? parsed.customers.map(c => ({
             ...c,
-            plots: Array.isArray(c.plots) ? c.plots : []
+            plots: Array.isArray(c.plots) ? c.plots : [],
+            isSupervisor: Boolean(c.isSupervisor),
+            exempt: Boolean(c.exempt)
           })) : [],
           bookings: Array.isArray(parsed.bookings) ? parsed.bookings : [],
           irrigations: Array.isArray(parsed.irrigations) ? parsed.irrigations : [],
+          messages: Array.isArray(parsed.messages) ? parsed.messages : [],
           audits: Array.isArray(parsed.audits) ? parsed.audits : [],
           selectedCustomerId: parsed.selectedCustomerId || null
         };
@@ -614,6 +729,13 @@
       const h = { 'Content-Type': 'application/json' };
       if (CLOUD_SYNC_TOKEN) h['Authorization'] = `Bearer ${CLOUD_SYNC_TOKEN}`;
       return h;
+    }
+    function setCloudStatus(ok, label) {
+      const bar = document.getElementById('cloudSyncBar');
+      const txt = document.getElementById('cloudStatusText');
+      if (!bar || !txt) return;
+      txt.textContent = `السحابة: ${label}`;
+      bar.classList.toggle('offline', !ok);
     }
     async function pushCloudState() {
       if (!CLOUD_API_URL || CLOUD_API_URL.includes('<subdomain>')) return;
@@ -647,7 +769,7 @@
         const localTs = Number(localStorage.getItem(CLOUD_UPDATED_KEY) || 0);
         if (remoteTs >= localTs) {
           state = {
-            customers: Array.isArray(data.state.customers) ? data.state.customers.map(c => ({ ...c, plots: Array.isArray(c.plots) ? c.plots : [] })) : [],
+            customers: Array.isArray(data.state.customers) ? data.state.customers.map(c => ({ ...c, plots: Array.isArray(c.plots) ? c.plots : [], isSupervisor: Boolean(c.isSupervisor), exempt: Boolean(c.exempt) })) : [],
             bookings: Array.isArray(data.state.bookings) ? data.state.bookings : [],
             irrigations: Array.isArray(data.state.irrigations) ? data.state.irrigations : [],
             audits: Array.isArray(data.state.audits) ? data.state.audits : [],
@@ -658,7 +780,7 @@
           if (data.pins && typeof data.pins === 'object') {
             saveCustomerPasses(data.pins);
           }
-          renderCustomers(); renderCustomerDetail(); renderBookings(); renderAudit(); pullCloudState();
+          renderCustomers(); renderCustomerDetail(); renderBookings(); renderHomeBookings(); renderMessages(); renderAudit(); setCloudStatus(true, "متصل بالسحابة");
         }
       } catch {}
     }
@@ -729,7 +851,7 @@
       const baseAdvance = Number(cust?.advance || 0);
       const totalAmount = bookingAmount + irrAmount;
       const totalPaid = baseAdvance + bookingAdvance + irrPaid;
-      const remaining = Math.max(0, totalAmount - totalPaid);
+      const remaining = cust?.exempt ? 0 : Math.max(0, totalAmount - totalPaid);
       return { totalAmount, totalPaid, remaining, irrCount: custIrr.length };
     }
 
@@ -745,17 +867,22 @@
       state.customers.forEach(c => {
         const t = getCustomerTotals(c.id);
         const tr = document.createElement('tr');
+        const roleBadge = c.isSupervisor ? '<span class="pill-status st-open">مشرف</span>' : '<span class="pill-status st-closed">زبون</span>';
+        const exemptBadge = c.exempt ? ' <span class="pill-status st-carried">معفي</span>' : '';
         tr.innerHTML = `
           <td>${escapeHtml(c.name)}</td>
           <td>${escapeHtml(c.phone || '-')}</td>
           <td>${Number(c.advance || 0).toFixed(2)}</td>
           <td>${t.totalAmount.toFixed(2)}</td>
           <td>${t.remaining.toFixed(2)}</td>
+          <td>${roleBadge}${exemptBadge}</td>
           <td><strong>${escapeHtml(getCustomerPin(c))}</strong></td>
           <td>
             <div class="actions-cell">
               <button class="btn-mini" type="button" title="فتح الملف" data-open-customer="${c.id}">👁</button>
               <button class="btn-mini" type="button" title="تعديل" data-edit-customer="${c.id}">✎</button>
+              <button class="btn-mini" type="button" title="${c.isSupervisor ? 'إلغاء الإشراف' : 'ترقية إلى مشرف'}" data-toggle-sup="${c.id}">${c.isSupervisor ? '⬇' : '⬆'}</button>
+              <button class="btn-mini" type="button" title="${c.exempt ? 'إلغاء الإعفاء' : 'تعيين معفي'}" data-toggle-exempt="${c.id}">${c.exempt ? '✓' : 'معفي'}</button>
               <button class="btn-mini" type="button" title="إعادة تعيين الرمز لآخر 4 أرقام" data-reset-pin="${c.id}">🔑</button>
               <button class="btn-mini danger" type="button" title="حذف" data-del-customer="${c.id}">🗑</button>
             </div>
@@ -776,6 +903,14 @@
       const plotsList = Array.isArray(cust.plots) && cust.plots.length ? cust.plots.join('، ') : 'غير محدد';
       const plotsBar = document.getElementById('customerPlotsBar');
       if (plotsBar) plotsBar.textContent = `أحوال الزبون: ${plotsList}`;
+      const statusBar = document.getElementById('customerStatusBar');
+      if (statusBar) {
+        const parts = [];
+        parts.push(cust.isSupervisor ? 'الصفة: مشرف (مُرقّى)' : 'الصفة: زبون');
+        parts.push(cust.exempt ? 'الحالة المالية: معفي' : 'الحالة المالية: خاضع للحساب');
+        statusBar.textContent = parts.join(' | ');
+        statusBar.style.color = cust.exempt ? '#b45309' : '#0f766e';
+      }
       const t = getCustomerTotals(cust.id);
       document.getElementById('customerSummaryStrip').innerHTML = `
         <div class="summary-pill">المبلغ المقدم للزبون<strong>${Number(cust.advance || 0).toFixed(2)}</strong></div>
@@ -852,6 +987,49 @@
       });
     }
 
+    function renderHomeBookings() {
+      const tbody = document.getElementById('homeBookingsTbody');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+      const rows = currentRole === 'customer'
+        ? state.bookings.filter(b => b.customerId === state.selectedCustomerId)
+        : state.bookings;
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="6">لا توجد حجوزات مسجلة</td></tr>';
+        return;
+      }
+      rows.forEach(b => {
+        const cust = state.customers.find(c => c.id === b.customerId);
+        const remaining = Math.max(0, Number(b.amount || 0) - Number(b.advance || 0));
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${escapeHtml(cust ? cust.name : '-')}</td>
+          <td>${escapeHtml(b.plot)}</td>
+          <td>${Number(b.amount || 0).toFixed(2)}</td>
+          <td>${Number(b.advance || 0).toFixed(2)}</td>
+          <td>${remaining.toFixed(2)}</td>
+          <td>${escapeHtml(b.date || '-')}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderMessages() {
+      const box = document.getElementById('messagesList');
+      if (!box) return;
+      const list = Array.isArray(state.messages) ? state.messages : [];
+      if (!list.length) {
+        box.innerHTML = '<div class="msg-item">لا توجد رسائل بعد.</div>';
+        return;
+      }
+      box.innerHTML = list.map(m => `
+        <div class="msg-item">
+          <div class="msg-meta">${escapeHtml(m.sender)} → ${escapeHtml(m.recipient)} | ${escapeHtml(m.time)}</div>
+          <div>${escapeHtml(m.text)}</div>
+        </div>
+      `).join('');
+    }
+
     function renderAudit() {
       const tbody = document.getElementById('auditTbody');
       tbody.innerHTML = '';
@@ -877,15 +1055,16 @@
     }
 
     function syncOwnerVisibility() {
+      const isOwner = currentRole === 'owner';
       const isCustomer = currentRole === 'customer';
       document.querySelectorAll('.owner-only').forEach(el => {
-        if (el.classList.contains('tab-btn')) {
-          el.classList.toggle('hidden', isCustomer);
-        } else if (el.tagName === 'TH' || el.tagName === 'TD') {
-          el.style.display = isCustomer ? 'none' : '';
-        } else {
-          el.classList.toggle('hidden', isCustomer);
-        }
+        const hide = !isOwner;
+        if (el.classList.contains('tab-btn')) el.classList.toggle('hidden', hide);
+        else if (el.tagName === 'TH' || el.tagName === 'TD') el.style.display = hide ? 'none' : '';
+        else el.classList.toggle('hidden', hide);
+      });
+      document.querySelectorAll('.supervisor-access').forEach(el => {
+        el.classList.toggle('hidden', isCustomer);
       });
     }
 
@@ -895,7 +1074,7 @@
         if (currentRole === 'customer' && tab !== 'customers') return;
         document.querySelectorAll('.tab-btn[data-tab]').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
-        ['customers', 'bookings', 'audit'].forEach(t => {
+        ['customers', 'bookings', 'messages', 'audit'].forEach(t => {
           document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
         });
       });
@@ -907,14 +1086,15 @@
       const name = document.getElementById('custName').value.trim();
       const phone = document.getElementById('custPhone').value.trim();
       const advance = Number(document.getElementById('custAdvance').value || 0);
+      const exempt = Boolean(document.getElementById('custExempt')?.checked);
       const rawPlots = document.getElementById('custPlots').value || '';
       const plots = [...new Set(rawPlots.split(/[,،\n]+/).map(s => s.trim()).filter(Boolean))];
       if (id) {
         const cust = state.customers.find(c => c.id === id);
-        if (cust) { cust.name = name; cust.phone = phone; cust.advance = advance; cust.plots = plots; addAudit('تعديل زبون', `تم تعديل الزبون ${name}`); }
+        if (cust) { cust.name = name; cust.phone = phone; cust.advance = advance; cust.exempt = exempt; cust.plots = plots; addAudit('تعديل زبون', `تم تعديل الزبون ${name}`); }
       } else {
         const newId = 'c_' + Date.now();
-        const newCust = { id: newId, name, phone, advance, plots };
+        const newCust = { id: newId, name, phone, advance, exempt, isSupervisor: false, plots };
         state.customers.push(newCust);
         const autoPin = getDefaultCustomerPin(newCust);
         setCustomerPin(newId, autoPin);
@@ -1033,7 +1213,7 @@
       const editCust = e.target.closest('[data-edit-customer]');
       if (editCust) {
         const c = state.customers.find(x => x.id === editCust.dataset.editCustomer);
-        if (c) { document.getElementById('custId').value = c.id; document.getElementById('custName').value = c.name; document.getElementById('custPhone').value = c.phone || ''; document.getElementById('custAdvance').value = c.advance || 0; document.getElementById('custPlots').value = (c.plots || []).join('، '); }
+        if (c) { document.getElementById('custId').value = c.id; document.getElementById('custName').value = c.name; document.getElementById('custPhone').value = c.phone || ''; document.getElementById('custAdvance').value = c.advance || 0; if (document.getElementById('custExempt')) document.getElementById('custExempt').checked = Boolean(c.exempt); document.getElementById('custPlots').value = (c.plots || []).join('، '); }
         return;
       }
       const delCust = e.target.closest('[data-del-customer]');
@@ -1042,6 +1222,26 @@
         state.customers = state.customers.filter(x => x.id !== id);
         if (state.selectedCustomerId === id) state.selectedCustomerId = null;
         saveState(); addAudit('حذف زبون', `تم حذف الزبون (${id})`); renderCustomers(); renderCustomerDetail(); return;
+      }
+      const toggleSupBtn = e.target.closest('[data-toggle-sup]');
+      if (toggleSupBtn) {
+        const c = state.customers.find(x => x.id === toggleSupBtn.dataset.toggleSup);
+        if (!c) return;
+        c.isSupervisor = !c.isSupervisor;
+        saveState();
+        addAudit(c.isSupervisor ? 'ترقية إلى مشرف' : 'إلغاء إشراف', `${c.name} — ${c.isSupervisor ? 'أصبح مشرفاً' : 'عاد زبوناً'}`);
+        renderCustomers(); renderCustomerDetail();
+        return;
+      }
+      const toggleExemptBtn = e.target.closest('[data-toggle-exempt]');
+      if (toggleExemptBtn) {
+        const c = state.customers.find(x => x.id === toggleExemptBtn.dataset.toggleExempt);
+        if (!c) return;
+        c.exempt = !c.exempt;
+        saveState();
+        addAudit(c.exempt ? 'تعيين معفي' : 'إلغاء الإعفاء', `${c.name} — ${c.exempt ? 'معفي من الرسوم' : 'خاضع للحساب'}`);
+        renderCustomers(); renderCustomerDetail(); renderBookings(); renderHomeBookings();
+        return;
       }
       const resetPinBtn = e.target.closest('[data-reset-pin]');
       if (resetPinBtn) {
@@ -1127,15 +1327,63 @@
     });
 
     if (!state.selectedCustomerId && state.customers.length > 0) state.selectedCustomerId = state.customers[0].id;
-    renderCustomers(); renderCustomerDetail(); renderBookings(); renderAudit();
+    renderCustomers(); renderCustomerDetail(); renderBookings(); renderHomeBookings(); renderMessages(); renderAudit();
+    setCloudStatus(false, 'وضع محلي — اضغط مزامنة الآن');
+    pullCloudState();
+
+    document.getElementById('jumpBookingsTabBtn')?.addEventListener('click', () => {
+      document.querySelector('.tab-btn[data-tab="bookings"]')?.click();
+    });
+    document.getElementById('syncNowBtn')?.addEventListener('click', async () => {
+      setCloudStatus(true, 'جاري المزامنة...');
+      await pullCloudState();
+      await pushCloudState();
+      setCloudStatus(true, 'تمت المزامنة');
+    });
+    const cloudModal = document.getElementById('cloudModal');
+    document.getElementById('openCloudConfigBtn')?.addEventListener('click', () => {
+      document.getElementById('cfgCloudUrl').value = localStorage.getItem(CLOUD_URL_KEY) || CLOUD_API_URL;
+      document.getElementById('cfgCloudToken').value = localStorage.getItem(CLOUD_TOKEN_KEY) || CLOUD_SYNC_TOKEN;
+      cloudModal.classList.remove('hidden');
+    });
+    document.getElementById('closeCloudModal')?.addEventListener('click', () => cloudModal.classList.add('hidden'));
+    document.getElementById('cancelCloudModal')?.addEventListener('click', () => cloudModal.classList.add('hidden'));
+    document.getElementById('saveCloudConfigBtn')?.addEventListener('click', async () => {
+      const u = document.getElementById('cfgCloudUrl').value.trim();
+      const tk = document.getElementById('cfgCloudToken').value.trim();
+      if (u) localStorage.setItem(CLOUD_URL_KEY, u);
+      localStorage.setItem(CLOUD_TOKEN_KEY, tk);
+      cloudModal.classList.add('hidden');
+      location.reload();
+    });
+    document.getElementById('messageForm')?.addEventListener('submit', e => {
+      e.preventDefault();
+      const recipient = document.getElementById('msgRecipient').value;
+      const text = document.getElementById('msgText').value.trim();
+      if (!text) return;
+      const sender = currentRole === 'owner' ? 'المالك' : (currentRole === 'supervisor' ? 'المشرف' : 'الزبون');
+      state.messages = Array.isArray(state.messages) ? state.messages : [];
+      state.messages.push({
+        id: 'm_' + Date.now(),
+        sender,
+        recipient,
+        text,
+        time: new Date().toISOString().slice(0, 16).replace('T', ' ')
+      });
+      saveState();
+      renderMessages();
+      e.target.reset();
+    });
 
     // بوابة الدخول المزدوجة
     (function () {
       const app = document.querySelector('.container');
       const gate = document.getElementById('loginGate');
       const modeOwnerBtn = document.getElementById('modeOwnerBtn');
+      const modeSupervisorBtn = document.getElementById('modeSupervisorBtn');
       const modeCustomerBtn = document.getElementById('modeCustomerBtn');
       const ownerForm = document.getElementById('ownerLoginForm');
+      const supervisorForm = document.getElementById('supervisorLoginForm');
       const customerForm = document.getElementById('customerLoginForm');
       const passInput = document.getElementById('loginPass');
       const msg = document.getElementById('loginMsg');
@@ -1162,20 +1410,27 @@
           document.querySelector('[data-tab="customers"]').classList.add('active');
           ['customers', 'bookings', 'audit'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== 'customers'));
           renderCustomerDetail();
+        } else if (role === 'supervisor') {
+          banner.textContent = 'وضع المشرف — الحجوزات والمراسلات';
+          document.getElementById('customerPinCard')?.classList.add('hidden');
+          renderCustomers(); renderCustomerDetail(); renderBookings(); renderHomeBookings(); renderMessages();
         } else {
           banner.textContent = 'وضع الإدارة — شعب القيل ووديانها';
           document.getElementById('customerPinCard')?.classList.add('hidden');
-          renderCustomers(); renderCustomerDetail(); renderBookings(); renderAudit();
+          renderCustomers(); renderCustomerDetail(); renderBookings(); renderHomeBookings(); renderMessages(); renderAudit();
         }
         syncOwnerVisibility();
       }
 
-      modeOwnerBtn.addEventListener('click', () => { modeOwnerBtn.classList.add('active'); modeCustomerBtn.classList.remove('active'); ownerForm.classList.remove('hidden'); customerForm.classList.add('hidden'); msg.textContent = ''; });
+      modeOwnerBtn.addEventListener('click', () => { modeOwnerBtn.classList.add('active'); modeSupervisorBtn.classList.remove('active'); modeCustomerBtn.classList.remove('active'); ownerForm.classList.remove('hidden'); supervisorForm.classList.add('hidden'); customerForm.classList.add('hidden'); msg.textContent = ''; });
+      modeSupervisorBtn.addEventListener('click', () => { modeSupervisorBtn.classList.add('active'); modeOwnerBtn.classList.remove('active'); modeCustomerBtn.classList.remove('active'); supervisorForm.classList.remove('hidden'); ownerForm.classList.add('hidden'); customerForm.classList.add('hidden'); document.getElementById('supLoginMsg').textContent = ''; });
       modeCustomerBtn.addEventListener('click', () => {
         modeCustomerBtn.classList.add('active');
         modeOwnerBtn.classList.remove('active');
+        modeSupervisorBtn.classList.remove('active');
         customerForm.classList.remove('hidden');
         ownerForm.classList.add('hidden');
+        supervisorForm.classList.add('hidden');
         msg.textContent = '';
         document.getElementById('custLoginMsg').textContent = '';
         custPhoneInput.value = '';
@@ -1187,6 +1442,18 @@
         const stored = localStorage.getItem(PASS_KEY) || DEFAULT_PASS;
         if (passInput.value === stored) unlock('owner', null);
         else { msg.textContent = 'كلمة المرور غير صحيحة.'; passInput.value = ''; passInput.focus(); }
+      });
+      supervisorForm.addEventListener('submit', e => {
+        e.preventDefault();
+        const storedSup = localStorage.getItem(SUP_PASS_KEY) || DEFAULT_SUP_PASS;
+        const val = document.getElementById('supervisorPass').value.trim();
+        const promotedCust = state.customers.find(c => c.isSupervisor && getCustomerPin(c) === val);
+        if (val === storedSup || promotedCust) {
+          unlock('supervisor', promotedCust ? promotedCust.id : null);
+        } else {
+          document.getElementById('supLoginMsg').textContent = 'رمز المشرف غير صحيح.';
+          document.getElementById('supervisorPass').value = '';
+        }
       });
       customerForm.addEventListener('submit', e => {
         e.preventDefault();
