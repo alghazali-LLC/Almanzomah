@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>منظومة محمد ناجي الغزالي — النسخة 20</title>
+  <title>منظومة محمد ناجي الغزالي — النسخة 22</title>
   <style>
     :root {
       --bg: #eef4f2;
@@ -176,8 +176,18 @@
     }
     .gate-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
+    .toolbar-row {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      justify-content: space-between; margin-bottom: 10px;
+    }
+    .toolbar-row input, .toolbar-row select { width: auto; min-width: 170px; }
     @media (max-width: 640px) {
       .container { padding: 0 8px 24px; }
+      .topbar { padding: 12px; }
+      .topbar h1 { font-size: 16px; }
+      .tab-btn { padding: 6px 10px; font-size: 12px; }
+      .sync-bar { flex-direction: column; align-items: flex-start; }
+      .msg-form-grid { grid-template-columns: 1fr !important; }
       table { min-width: 540px; font-size: 11.5px; }
       th, td { padding: 7px 6px; }
     }
@@ -212,7 +222,7 @@
           </svg>
         </div>
         <div>
-          <h1>منظومة محمد ناجي الغزالي (v20)</h1>
+          <h1>منظومة محمد ناجي الغزالي (v22)</h1>
           <div class="sub" id="roleBanner">وضع الإدارة — شعب القيل ووديانها</div>
         </div>
       </div>
@@ -273,7 +283,18 @@
       </div>
 
       <div class="card owner-only" id="customersListCard">
-        <h2>قائمة الزبائن</h2>
+        <div class="toolbar-row">
+          <h2 style="margin:0;">قائمة الزبائن</h2>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <input type="search" id="custSearchInput" placeholder="بحث بالاسم أو الهاتف..." />
+            <select id="custFilterSelect">
+              <option value="all">الكل</option>
+              <option value="sup">المشرفون فقط</option>
+              <option value="exempt">المعفيون فقط</option>
+              <option value="debt">عليهم متبقي</option>
+            </select>
+          </div>
+        </div>
         <div class="table-wrap">
           <table id="customersTable">
             <thead>
@@ -458,7 +479,7 @@
       <div class="card">
         <h2>مراسلة بين الزبون والمالك والمشرف</h2>
         <div class="msg-box" id="messagesList"></div>
-        <form id="messageForm" style="margin-top:10px; display:grid; grid-template-columns: 160px 1fr auto; gap:8px; align-items:end;">
+        <form id="messageForm" class="msg-form-grid" style="margin-top:10px; display:grid; grid-template-columns: 160px 1fr auto; gap:8px; align-items:end;">
           <div>
             <label>إلى</label>
             <select id="msgRecipient">
@@ -608,12 +629,20 @@
       </div>
       <div style="display:flex; flex-direction:column; gap:10px;">
         <div>
-          <label>رابط Cloudflare Worker (CLOUD_API_URL)</label>
+          <label>معرّف المنظومة / الغرفة السحابية (Sync Room ID)</label>
+          <input type="text" id="cfgCloudRoom" placeholder="مثال: alghazali-shaab-alqail" />
+        </div>
+        <div>
+          <label>رابط السحابة (Cloudflare Worker أو REST API)</label>
           <input type="url" id="cfgCloudUrl" placeholder="https://irrigation-sync.xxx.workers.dev/state" />
         </div>
         <div>
           <label>رمز المزامنة (SYNC_TOKEN)</label>
           <input type="password" id="cfgCloudToken" placeholder="اتركه فارغاً إذا لم يكن مطلوباً" />
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <button type="button" class="btn" id="copyWorkerCodeBtn">نسخ كود Cloudflare Worker الجاهز</button>
+          <span id="workerCopyMsg" style="font-size:12px; color:#0f766e; font-weight:700;"></span>
         </div>
       </div>
       <div class="modal-footer">
@@ -674,10 +703,12 @@
     const DEFAULT_PASS = '1234';
     const CLOUD_URL_KEY = 'almanzoomah_cloud_url_v19';
     const CLOUD_TOKEN_KEY = 'almanzoomah_cloud_token_v19';
+    const CLOUD_ROOM_KEY = 'almanzoomah_cloud_room_v22';
     const SUP_PASS_KEY = 'almanzoomah_supervisor_pass_v19';
     const DEFAULT_SUP_PASS = '2222';
-    const CLOUD_API_URL = localStorage.getItem(CLOUD_URL_KEY) || 'https://irrigation-sync.workers.dev/state';
-    const CLOUD_SYNC_TOKEN = localStorage.getItem(CLOUD_TOKEN_KEY) || '';
+    const CLOUD_API_URL = (localStorage.getItem(CLOUD_URL_KEY) || '').trim();
+    const CLOUD_SYNC_TOKEN = (localStorage.getItem(CLOUD_TOKEN_KEY) || '').trim();
+    const CLOUD_ROOM_ID = (localStorage.getItem(CLOUD_ROOM_KEY) || 'alghazali-main').trim();
     const CLOUD_UPDATED_KEY = 'almanzoomah_cloud_updated_v18';
 
     const defaultState = {
@@ -694,7 +725,7 @@
         { id: 'm1', sender: 'المالك', recipient: 'الجميع', text: 'مرحباً بكم في منظومة محمد ناجي الغزالي.', time: '2026-12-28 06:00' }
       ],
       audits: [
-        { id: 'a1', time: '2026-12-28 06:00', action: 'إنشاء نظام', details: 'تم تهيئة النسخة 20 بالألوان والصفحات الكاملة.', read: false }
+        { id: 'a1', time: '2026-12-28 06:00', action: 'إنشاء نظام', details: 'تم تهيئة النسخة 22 بالألوان والصفحات الكاملة.', read: false }
       ],
       selectedCustomerId: 'c1'
     };
@@ -737,52 +768,87 @@
       txt.textContent = `السحابة: ${label}`;
       bar.classList.toggle('offline', !ok);
     }
+    function buildCloudEndpoint() {
+      if (!CLOUD_API_URL) return '';
+      const sep = CLOUD_API_URL.includes('?') ? '&' : '?';
+      return `${CLOUD_API_URL}${sep}room=${encodeURIComponent(CLOUD_ROOM_ID)}`;
+    }
     async function pushCloudState() {
-      if (!CLOUD_API_URL || CLOUD_API_URL.includes('<subdomain>')) return;
+      const endpoint = buildCloudEndpoint();
+      if (!endpoint || endpoint.includes('<subdomain>')) {
+        setCloudStatus(false, 'غير مربوط بسحابة أونلاين — اضغط إعداد السحابة');
+        return false;
+      }
       try {
         const updatedAt = Date.now();
         localStorage.setItem(CLOUD_UPDATED_KEY, String(updatedAt));
         const payload = {
+          room: CLOUD_ROOM_ID,
           updatedAt,
           state,
           pins: loadCustomerPasses()
         };
-        await fetch(CLOUD_API_URL, {
+        const res = await fetch(endpoint, {
           method: 'POST',
           headers: getCloudHeaders(),
           body: JSON.stringify(payload)
         });
-      } catch {}
+        if (!res.ok) {
+          setCloudStatus(false, `خطأ رفع (${res.status})`);
+          return false;
+        }
+        setCloudStatus(true, `أونلاين (${CLOUD_ROOM_ID}) — محفوظ`);
+        return true;
+      } catch {
+        setCloudStatus(false, 'تعذر الاتصال بالسحابة');
+        return false;
+      }
     }
     function scheduleCloudPush() {
       clearTimeout(cloudPushTimer);
       cloudPushTimer = setTimeout(pushCloudState, 400);
     }
     async function pullCloudState() {
-      if (!CLOUD_API_URL || CLOUD_API_URL.includes('<subdomain>')) return;
+      const endpoint = buildCloudEndpoint();
+      if (!endpoint || endpoint.includes('<subdomain>')) {
+        setCloudStatus(false, 'غير مربوط بسحابة أونلاين — اضغط إعداد السحابة');
+        return false;
+      }
       try {
-        const res = await fetch(CLOUD_API_URL, { headers: getCloudHeaders() });
-        if (!res.ok) return;
+        const res = await fetch(endpoint, { headers: getCloudHeaders(), cache: 'no-store' });
+        if (!res.ok) {
+          setCloudStatus(false, `خطأ جلب (${res.status})`);
+          return false;
+        }
         const data = await res.json();
-        if (!data || !data.state) return;
+        if (!data || !data.state) {
+          setCloudStatus(true, `أونلاين (${CLOUD_ROOM_ID}) — جاهز للرفع`);
+          return true;
+        }
         const remoteTs = Number(data.updatedAt || 0);
         const localTs = Number(localStorage.getItem(CLOUD_UPDATED_KEY) || 0);
-        if (remoteTs >= localTs) {
+        if (remoteTs > localTs || !localStorage.getItem(STORAGE_KEY)) {
           state = {
             customers: Array.isArray(data.state.customers) ? data.state.customers.map(c => ({ ...c, plots: Array.isArray(c.plots) ? c.plots : [], isSupervisor: Boolean(c.isSupervisor), exempt: Boolean(c.exempt) })) : [],
             bookings: Array.isArray(data.state.bookings) ? data.state.bookings : [],
             irrigations: Array.isArray(data.state.irrigations) ? data.state.irrigations : [],
+            messages: Array.isArray(data.state.messages) ? data.state.messages : state.messages,
             audits: Array.isArray(data.state.audits) ? data.state.audits : [],
             selectedCustomerId: data.state.selectedCustomerId || null
           };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           localStorage.setItem(CLOUD_UPDATED_KEY, String(remoteTs));
           if (data.pins && typeof data.pins === 'object') {
-            saveCustomerPasses(data.pins);
+            localStorage.setItem(CUST_PASS_KEY, JSON.stringify(data.pins));
           }
-          renderCustomers(); renderCustomerDetail(); renderBookings(); renderHomeBookings(); renderMessages(); renderAudit(); setCloudStatus(true, "متصل بالسحابة");
+          renderCustomers(); renderCustomerDetail(); renderBookings(); renderHomeBookings(); renderMessages(); renderAudit();
         }
-      } catch {}
+        setCloudStatus(true, `أونلاين (${CLOUD_ROOM_ID}) — متصل`);
+        return true;
+      } catch {
+        setCloudStatus(false, 'وضع أوفلاين — تعذر الوصول للسحابة');
+        return false;
+      }
     }
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -864,7 +930,18 @@
     function renderCustomers() {
       const tbody = document.getElementById('customersTbody');
       tbody.innerHTML = '';
-      state.customers.forEach(c => {
+      const q = (document.getElementById('custSearchInput')?.value || '').trim().toLowerCase();
+      const flt = document.getElementById('custFilterSelect')?.value || 'all';
+      const filtered = state.customers.filter(c => {
+        const t = getCustomerTotals(c.id);
+        const matchQ = !q || String(c.name || '').toLowerCase().includes(q) || String(c.phone || '').includes(q);
+        if (!matchQ) return false;
+        if (flt === 'sup') return Boolean(c.isSupervisor);
+        if (flt === 'exempt') return Boolean(c.exempt);
+        if (flt === 'debt') return t.remaining > 0;
+        return true;
+      });
+      filtered.forEach(c => {
         const t = getCustomerTotals(c.id);
         const tr = document.createElement('tr');
         const roleBadge = c.isSupervisor ? '<span class="pill-status st-open">مشرف</span>' : '<span class="pill-status st-closed">زبون</span>';
@@ -1326,6 +1403,8 @@
       window.print();
     });
 
+    document.getElementById('custSearchInput')?.addEventListener('input', renderCustomers);
+    document.getElementById('custFilterSelect')?.addEventListener('change', renderCustomers);
     if (!state.selectedCustomerId && state.customers.length > 0) state.selectedCustomerId = state.customers[0].id;
     renderCustomers(); renderCustomerDetail(); renderBookings(); renderHomeBookings(); renderMessages(); renderAudit();
     setCloudStatus(false, 'وضع محلي — اضغط مزامنة الآن');
@@ -1342,20 +1421,56 @@
     });
     const cloudModal = document.getElementById('cloudModal');
     document.getElementById('openCloudConfigBtn')?.addEventListener('click', () => {
+      document.getElementById('cfgCloudRoom').value = localStorage.getItem(CLOUD_ROOM_KEY) || CLOUD_ROOM_ID;
       document.getElementById('cfgCloudUrl').value = localStorage.getItem(CLOUD_URL_KEY) || CLOUD_API_URL;
       document.getElementById('cfgCloudToken').value = localStorage.getItem(CLOUD_TOKEN_KEY) || CLOUD_SYNC_TOKEN;
+      document.getElementById('workerCopyMsg').textContent = '';
       cloudModal.classList.remove('hidden');
     });
     document.getElementById('closeCloudModal')?.addEventListener('click', () => cloudModal.classList.add('hidden'));
     document.getElementById('cancelCloudModal')?.addEventListener('click', () => cloudModal.classList.add('hidden'));
+    document.getElementById('copyWorkerCodeBtn')?.addEventListener('click', async () => {
+      const workerCode = `export default {
+  async fetch(request, env) {
+    const cors = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type,Authorization'
+    };
+    if (request.method === 'OPTIONS') return new Response(null, { headers: cors });
+    const url = new URL(request.url);
+    const room = url.searchParams.get('room') || 'default';
+    const key = 'state:' + room;
+    if (request.method === 'GET') {
+      const raw = await env.STATE_KV.get(key);
+      return new Response(raw || JSON.stringify({ state: null }), { headers: { ...cors, 'Content-Type': 'application/json' } });
+    }
+    if (request.method === 'POST') {
+      const body = await request.text();
+      await env.STATE_KV.put(key, body);
+      return new Response(JSON.stringify({ ok: true }), { headers: { ...cors, 'Content-Type': 'application/json' } });
+    }
+    return new Response('Method not allowed', { status: 405, headers: cors });
+  }
+};`;
+      try { await navigator.clipboard.writeText(workerCode); } catch {}
+      document.getElementById('workerCopyMsg').textContent = 'تم نسخ كود Worker (اربطه بـ KV باسم STATE_KV)';
+    });
     document.getElementById('saveCloudConfigBtn')?.addEventListener('click', async () => {
+      const rm = document.getElementById('cfgCloudRoom').value.trim() || 'alghazali-main';
       const u = document.getElementById('cfgCloudUrl').value.trim();
       const tk = document.getElementById('cfgCloudToken').value.trim();
-      if (u) localStorage.setItem(CLOUD_URL_KEY, u);
+      localStorage.setItem(CLOUD_ROOM_KEY, rm);
+      localStorage.setItem(CLOUD_URL_KEY, u);
       localStorage.setItem(CLOUD_TOKEN_KEY, tk);
       cloudModal.classList.add('hidden');
       location.reload();
     });
+    if (CLOUD_API_URL) {
+      setInterval(() => {
+        if (document.visibilityState === 'visible') pullCloudState();
+      }, 15000);
+    }
     document.getElementById('messageForm')?.addEventListener('submit', e => {
       e.preventDefault();
       const recipient = document.getElementById('msgRecipient').value;
