@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>نظام إدارة الري والزبائن - النسخة 7</title>
+  <title>نظام إدارة الري والزبائن - النسخة 8</title>
   <style>
     :root {
       --bg: #f6f8fa;
@@ -102,6 +102,36 @@
     }
     .detail-actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
+
+    @media (max-width: 640px) {
+      .card { overflow: hidden; }
+      .table-wrap {
+        width: 100%;
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      #customersTable th:last-child,
+      #customersTable td:last-child,
+      #wholesaleTable th:last-child,
+      #wholesaleTable td:last-child {
+        position: sticky;
+        left: 0;
+        background: #ffffff;
+        box-shadow: 2px 0 6px rgba(0, 0, 0, 0.06);
+      }
+      #customersTable th:last-child,
+      #wholesaleTable th:last-child {
+        background: #f3f6f9;
+        z-index: 2;
+      }
+      #irrigationTbody,
+      #irrigationTbody td {
+        position: static;
+        box-shadow: none;
+      }
+    }
+
     @media print {
       body { background: #fff; }
       .topbar, #customerForm, #addIrrigationRowBtn, #closeDetailBtn, .actions-cell,
@@ -115,13 +145,14 @@
 <body>
   <div class="container">
     <div class="topbar">
-      <h1>نظام إدارة الري والزبائن (v7)</h1>
+      <h1>نظام إدارة الري والزبائن (v8)</h1>
       <div class="nav-tabs">
         <button class="tab-btn active" data-tab="customers">سجل الزبون</button>
         <button class="tab-btn" data-tab="bookings">الحجز</button>
         <button class="tab-btn" data-tab="audit">
           سجل مراجعة المالك <span class="badge" id="unreadAuditBadge">0</span>
         </button>
+        <button class="btn danger no-print" id="logoutBtn" type="button">خروج</button>
       </div>
     </div>
 
@@ -155,7 +186,7 @@
       <div class="card">
         <h2>قائمة الزبائن</h2>
         <div class="table-wrap">
-          <table>
+          <table id="customersTable">
             <thead>
               <tr>
                 <th>الاسم</th>
@@ -188,7 +219,7 @@
         <div class="card" style="background:#fafbfc;">
           <h3>جدول الجملة</h3>
           <div class="table-wrap">
-            <table>
+            <table id="wholesaleTable">
               <thead>
                 <tr>
                   <th>إجمالي الأحواض/الريات</th>
@@ -383,7 +414,7 @@
         { id: 'i1', customerId: 'c1', plot: 'حول الوادي', date: '2026-12-05', amount: 1000, paid: 500, cycle: 1, indexInCycle: 1, status: 'مفتوح', closed: false }
       ],
       audits: [
-        { id: 'a1', time: '2026-12-28 06:00', action: 'إنشاء نظام', details: 'تم تهيئة النسخة السابعة مع دعم المبلغ المقدم وترحيل السايكل.', read: false }
+        { id: 'a1', time: '2026-12-28 06:00', action: 'إنشاء نظام', details: 'تم تهيئة النسخة الثامنة مع دعم المبلغ المقدم وترحيل السايكل.', read: false }
       ],
       selectedCustomerId: 'c1'
     };
@@ -891,6 +922,56 @@
     renderCustomerDetail();
     renderBookings();
     renderAudit();
+  </script>
+
+  <!-- بوابة دخول مدمجة فوق النسخة الثامنة -->
+  <div id="loginGate" style="position:fixed;inset:0;background:#f6f8fa;display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px;">
+    <form id="loginForm" style="background:#fff;border:1px solid #d5dbe1;border-radius:10px;padding:18px;width:100%;max-width:360px;">
+      <h2 style="margin:0 0 12px;font-size:17px;">تسجيل الدخول</h2>
+      <label for="loginPass" style="display:block;font-size:12px;color:#6b7280;margin-bottom:4px;">كلمة المرور</label>
+      <input id="loginPass" type="password" required autocomplete="current-password" style="width:100%;padding:8px 10px;border:1px solid #d5dbe1;border-radius:6px;margin-bottom:10px;text-align:right;" />
+      <button type="submit" style="width:100%;padding:8px;border:0;border-radius:6px;background:#1d4ed8;color:#fff;cursor:pointer;font-size:13px;">دخول</button>
+      <div id="loginMsg" style="color:#dc2626;font-size:12px;margin-top:8px;"></div>
+    </form>
+  </div>
+
+  <script>
+    (function () {
+      const app = document.querySelector('.container');
+      const gate = document.getElementById('loginGate');
+      const form = document.getElementById('loginForm');
+      const passInput = document.getElementById('loginPass');
+      const msg = document.getElementById('loginMsg');
+      const EXPECTED_PASS = '1234';
+
+      function unlock() {
+        sessionStorage.setItem('owner_auth_v7', '1');
+        if (gate) gate.style.display = 'none';
+        if (app) app.style.visibility = 'visible';
+      }
+
+      if (sessionStorage.getItem('owner_auth_v7') === '1') {
+        unlock();
+      } else if (app) {
+        app.style.visibility = 'hidden';
+      }
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (passInput.value === EXPECTED_PASS) {
+          unlock();
+        } else {
+          msg.textContent = 'كلمة المرور غير صحيحة.';
+          passInput.value = '';
+          passInput.focus();
+        }
+      });
+
+      document.getElementById('logoutBtn')?.addEventListener('click', function () {
+        sessionStorage.removeItem('owner_auth_v7');
+        location.reload();
+      });
+    })();
   </script>
 </body>
 </html>
