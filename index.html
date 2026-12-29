@@ -3,27 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>منظومة محمد ناجي الغزالي — النسخة 22 (Firebase)</title>
+  <title>منظومة محمد ناجي الغزالي — النسخة 23 Pro (Firebase)</title>
   <style>
     :root {
-      --bg: #eef4f2;
-      --bg-grad: linear-gradient(160deg, #e6f0ec 0%, #f4f7fb 55%, #eef2f7 100%);
+      --bg: #eef4f1;
+      --bg-grad: radial-gradient(circle at 12% 8%, #d7efe6 0%, #eef5f2 42%, #e9eff6 100%);
       --card: #ffffff;
-      --border: #cfe0da;
-      --text: #0f2922;
-      --muted: #4b655e;
-      --primary: #0f766e;
-      --primary-dark: #115e59;
-      --primary-soft: #e6f4f1;
-      --accent: #1d4ed8;
+      --border: #c6ddd5;
+      --text: #0d2620;
+      --muted: #47625b;
+      --primary: #0b6e66;
+      --primary-dark: #094e49;
+      --primary-soft: #e3f3ef;
+      --accent: #1e40af;
       --accent-soft: #eff6ff;
+      --gold: #b45309;
+      --gold-soft: #fef3c7;
       --ok: #15803d;
       --ok-soft: #dcfce7;
       --warn: #b45309;
       --warn-soft: #fef3c7;
-      --danger: #dc2626;
+      --danger: #b91c1c;
       --danger-soft: #fee2e2;
-      --header-bg: #dff0ea;
+      --header-bg: #d9ece5;
+      --shadow-sm: 0 2px 8px rgba(9, 78, 73, 0.06);
+      --shadow-md: 0 10px 26px rgba(9, 78, 73, 0.12);
     }
     * { box-sizing: border-box; }
     body {
@@ -220,7 +224,54 @@
     .msg-box { display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; padding: 8px; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; }
     .msg-item { background: #fff; border: 1px solid #dce8e4; border-radius: 8px; padding: 8px 10px; font-size: 12.5px; }
     .msg-meta { font-size: 11px; color: var(--muted); margin-bottom: 3px; font-weight: 700; }
+
+    .topbar {
+      background: linear-gradient(135deg, #094e49 0%, #0b6e66 55%, #134e4a 100%);
+      border: 1px solid rgba(255,255,255,0.18);
+    }
+    .card {
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .card:hover {
+      border-color: #9ec5b8;
+      box-shadow: var(--shadow-md);
+    }
+    .summary-pill {
+      position: relative;
+      overflow: hidden;
+    }
+    .summary-pill::after {
+      content: "";
+      position: absolute;
+      inset-inline-end: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: var(--primary);
+      opacity: 0.45;
+    }
+    .sync-bar.pending {
+      background: #fffbeb;
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+    .stmt-carried-banner {
+      background: #fffbeb;
+      border: 1px solid #f59e0b;
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      font-size: 11.5px;
+      color: #78350f;
+      font-weight: 700;
+    }
+
     @media print {
+      @page {
+        size: A4 portrait;
+        margin: 10mm;
+      }
       body { background: #fff; }
       .topbar, #customerForm, #addIrrigationRowBtn, #closeDetailBtn, .actions-cell,
       th:nth-child(12), td:nth-child(12), th:nth-child(13), td:nth-child(13),
@@ -228,26 +279,27 @@
       .container { max-width: 100%; margin: 0; padding: 0; }
       .card { border: 1px solid #999; box-shadow: none; }
 
-      body.printing-customer-statement * {
-        visibility: hidden !important;
-      }
-      body.printing-customer-statement #printStatementLayer,
-      body.printing-customer-statement #printStatementLayer * {
-        visibility: visible !important;
-      }
       body.printing-customer-statement {
         background: #fff !important;
         margin: 0 !important;
         padding: 0 !important;
       }
+      body.printing-customer-statement > .container,
+      body.printing-customer-statement > .modal-backdrop,
+      body.printing-customer-statement > #loginGate,
+      body.printing-customer-statement > script {
+        display: none !important;
+      }
       body.printing-customer-statement #printStatementLayer {
-        position: static !important;
         display: block !important;
+        position: static !important;
         width: 100% !important;
+        min-height: auto !important;
         margin: 0 !important;
-        padding: 12px !important;
+        padding: 0 !important;
         color: #0f2922 !important;
         font-size: 12px !important;
+        background: #fff !important;
       }
       .stmt-header {
         display: flex;
@@ -279,6 +331,7 @@
         border-radius: 8px;
         padding: 8px 10px;
         background: #f8fafc;
+        break-inside: avoid;
       }
       .stmt-box span {
         display: block;
@@ -296,18 +349,23 @@
         color: #115e59;
         border-right: 4px solid #0f766e;
         padding-right: 8px;
+        break-after: avoid;
       }
       .stmt-table {
         width: 100%;
         border-collapse: collapse;
         margin-bottom: 12px;
-        font-size: 11px;
+        font-size: 10.5px;
+      }
+      .stmt-table tr {
+        break-inside: avoid;
       }
       .stmt-table th, .stmt-table td {
         border: 1px solid #94a3b8;
-        padding: 5px 6px;
+        padding: 5px 5px;
         text-align: center;
         white-space: normal;
+        word-break: break-word;
       }
       .stmt-table th {
         background: #dff0ea;
@@ -321,6 +379,7 @@
         color: #475569;
         display: flex;
         justify-content: space-between;
+        break-inside: avoid;
       }
     }
   </style>
@@ -338,7 +397,7 @@
           </svg>
         </div>
         <div>
-          <h1>منظومة محمد ناجي الغزالي (v22 — Firebase)</h1>
+          <h1>منظومة محمد ناجي الغزالي (v23 Pro — Firebase)</h1>
           <div class="sub" id="roleBanner">وضع الإدارة — شعب القيل ووديانها</div>
         </div>
       </div>
@@ -924,7 +983,7 @@
     const DEFAULT_PASS = '1234';
     const CLOUD_URL_KEY = 'almanzoomah_cloud_url_v19';
     const CLOUD_TOKEN_KEY = 'almanzoomah_cloud_token_v19';
-    const CLOUD_ROOM_KEY = 'almanzoomah_cloud_room_v22';
+    const CLOUD_ROOM_KEY = 'almanzoomah_cloud_room_v23';
     const SUP_PASS_KEY = 'almanzoomah_supervisor_pass_v19';
     const DEFAULT_SUP_PASS = '2222';
     const CLOUD_API_URL = (localStorage.getItem(CLOUD_URL_KEY) || '').trim();
@@ -947,7 +1006,7 @@
         { id: 'm1', sender: 'المالك', recipient: 'الجميع', text: 'مرحباً بكم في منظومة محمد ناجي الغزالي.', time: '2026-12-28 06:00' }
       ],
       audits: [
-        { id: 'a1', time: '2026-12-28 06:00', action: 'إنشاء نظام', details: 'تم تهيئة النسخة 22 (Firebase) بالألوان والصفحات الكاملة.', read: false }
+        { id: 'a1', time: '2026-12-28 06:00', action: 'إنشاء نظام', details: 'تم تهيئة النسخة 23 Pro (Firebase) بالألوان والصفحات الكاملة.', read: false }
       ],
       irrigationMatrix: {
         'وادي': {
@@ -1038,6 +1097,7 @@
       try {
         const updatedAt = Date.now();
         localStorage.setItem(CLOUD_UPDATED_KEY, String(updatedAt));
+        localStorage.setItem('almanzoomah_pending_sync_v23', '1');
         const payload = {
           room: CLOUD_ROOM_ID,
           updatedAt,
@@ -1053,6 +1113,7 @@
           setCloudStatus(false, `خطأ رفع Firebase (${res.status})`);
           return false;
         }
+        localStorage.setItem('almanzoomah_pending_sync_v23', '0');
         setCloudStatus(true, `Firebase مباشر (${CLOUD_ROOM_ID}) — محفوظ`);
         return true;
       } catch {
@@ -2066,8 +2127,20 @@
       const plotsArr = Array.isArray(cust.plots) && cust.plots.length ? cust.plots.join('، ') : 'غير محدد';
       const custBookings = state.bookings.filter(b => b.customerId === cust.id);
       const custIrr = state.irrigations.filter(i => i.customerId === cust.id);
+      const custMsgs = (state.messages || []).filter(m =>
+        m.recipient === 'الزبون' || m.recipient === 'الجميع' || m.sender === cust.name
+      );
       const nowStr = new Date().toISOString().slice(0, 16).replace('T', ' ');
       const statusText = `${cust.isSupervisor ? 'مشرف' : 'زبون'}${cust.exempt ? ' — معفي من الرسوم' : ' — خاضع للحساب'}`;
+      const custPin = getCustomerPin(cust);
+
+      const bookingAmtSum = custBookings.reduce((s, b) => s + Number(b.amount || 0), 0);
+      const bookingAdvSum = custBookings.reduce((s, b) => s + Number(b.advance || 0), 0);
+      const bookingRemSum = Math.max(0, bookingAmtSum - bookingAdvSum);
+
+      const irrAmtSum = custIrr.reduce((s, r) => s + Number(r.amount || 0), 0);
+      const irrPaidSum = custIrr.reduce((s, r) => s + Number(r.paid || 0), 0);
+      const irrRemSum = Math.max(0, irrAmtSum - irrPaidSum);
 
       const bookingsRowsHtml = custBookings.length
         ? custBookings.map((b, idx) => {
@@ -2082,7 +2155,13 @@
               <td>${adv.toFixed(2)}</td>
               <td>${rem.toFixed(2)}</td>
             </tr>`;
-          }).join('')
+          }).join('') +
+          `<tr style="font-weight:800; background:#f1f5f9;">
+            <td colspan="3">إجمالي الحجوزات</td>
+            <td>${bookingAmtSum.toFixed(2)}</td>
+            <td>${bookingAdvSum.toFixed(2)}</td>
+            <td>${bookingRemSum.toFixed(2)}</td>
+          </tr>`
         : '<tr><td colspan="6">لا توجد حجوزات مسجلة لهذا الزبون</td></tr>';
 
       const irrRowsHtml = custIrr.length
@@ -2108,7 +2187,15 @@
               <td>دورة ${r.cycle || 1} #${r.indexInCycle || 1}</td>
               <td>${r.closed ? 'منتهي' : (r.status || 'نشط')}</td>
             </tr>`;
-          }).join('')
+          }).join('') +
+          `<tr style="font-weight:800; background:#f1f5f9;">
+            <td colspan="7">إجمالي سجل الري</td>
+            <td>-</td>
+            <td>${irrAmtSum.toFixed(2)}</td>
+            <td>${irrPaidSum.toFixed(2)}</td>
+            <td>${irrRemSum.toFixed(2)}</td>
+            <td colspan="2">${custIrr.length} رية</td>
+          </tr>`
         : '<tr><td colspan="13">لا توجد ريات مسجلة لهذا الزبون</td></tr>';
 
       const plotNames = [...new Set([...(cust.plots || []), ...custIrr.map(r => r.plot).filter(Boolean)])];
@@ -2132,30 +2219,66 @@
           }).join('')
         : '<tr><td colspan="6">لا توجد دورات أحوال</td></tr>';
 
+      const msgsHtml = custMsgs.length
+        ? custMsgs.slice(-10).map(m => `
+            <tr>
+              <td>${escapeHtml(m.time || '-')}</td>
+              <td>${escapeHtml(m.sender || '-')}</td>
+              <td>${escapeHtml(m.recipient || '-')}</td>
+              <td style="text-align:right;">${escapeHtml(m.text || '')}</td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="4">لا توجد مراسلات مرتبطة بهذا الكشف</td></tr>';
+
       return `
         <div class="stmt-header">
           <div>
-            <h1>كشف حساب تفصيلي — ${escapeHtml(cust.name)}</h1>
+            <h1>كشف حساب تفصيلي كامل — ${escapeHtml(cust.name)}</h1>
             <div class="stmt-meta">
               <strong>منظومة محمد ناجي الغزالي</strong> — شعب القيل ووديانها<br/>
-              رقم الهاتف: ${escapeHtml(cust.phone || '-')} | الصفة والحالة: ${escapeHtml(statusText)}<br/>
+              رقم الهاتف: ${escapeHtml(cust.phone || '-')} | رمز الزبون: ${escapeHtml(custPin)}<br/>
+              الصفة والحالة: ${escapeHtml(statusText)}<br/>
               الأحوال المسجلة: ${escapeHtml(plotsArr)}
             </div>
           </div>
           <div class="stmt-meta" style="text-align:left;">
             تاريخ التصدير: ${escapeHtml(nowStr)}<br/>
-            معرّف الملف: ${escapeHtml(cust.id)}
+            معرّف الملف: ${escapeHtml(cust.id)}<br/>
+            عدد الحجوزات: ${custBookings.length} | عدد الريات: ${custIrr.length}
           </div>
         </div>
 
         <div class="stmt-grid">
           <div class="stmt-box"><span>المبلغ المقدم الأساسي</span><strong>${Number(cust.advance || 0).toFixed(2)}</strong></div>
-          <div class="stmt-box"><span>إجمالي المبالغ</span><strong>${t.totalAmount.toFixed(2)}</strong></div>
+          <div class="stmt-box"><span>إجمالي المبالغ (حجوزات + ري)</span><strong>${t.totalAmount.toFixed(2)}</strong></div>
           <div class="stmt-box"><span>إجمالي المدفوع / المقدم</span><strong>${t.totalPaid.toFixed(2)}</strong></div>
           <div class="stmt-box"><span>المتبقي النهائي</span><strong>${t.remaining.toFixed(2)}</strong></div>
           <div class="stmt-box"><span>عدد الريات</span><strong>${t.irrCount}</strong></div>
           <div class="stmt-box"><span>إجمالي الساعات</span><strong>${t.totalHours.toFixed(2)}</strong></div>
         </div>
+        <div class="stmt-carried-banner">
+          ملخص الفصل المالي: إجمالي الحجوزات ${bookingAmtSum.toFixed(2)} (متبقي ${bookingRemSum.toFixed(2)}) | إجمالي سجل الري ${irrAmtSum.toFixed(2)} (متبقي ${irrRemSum.toFixed(2)}) | الحالة: ${escapeHtml(statusText)}
+        </div>
+
+        <div class="stmt-section-title">جدول الجملة</div>
+        <table class="stmt-table">
+          <thead>
+            <tr>
+              <th>إجمالي الأحواض/الريات</th>
+              <th>إجمالي المبالغ</th>
+              <th>إجمالي المقدم/المدفوع</th>
+              <th>إجمالي المتبقي</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>${t.irrCount}</td>
+              <td>${t.totalAmount.toFixed(2)}</td>
+              <td>${t.totalPaid.toFixed(2)}</td>
+              <td>${t.remaining.toFixed(2)}</td>
+            </tr>
+          </tbody>
+        </table>
 
         <div class="stmt-section-title">ملخص دورات الأحوال (السيكل)</div>
         <table class="stmt-table">
@@ -2209,9 +2332,22 @@
           <tbody>${irrRowsHtml}</tbody>
         </table>
 
+        <div class="stmt-section-title">المراسلات العامة المرتبطة بالكشف</div>
+        <table class="stmt-table">
+          <thead>
+            <tr>
+              <th>الوقت</th>
+              <th>المرسل</th>
+              <th>إلى</th>
+              <th>الرسالة</th>
+            </tr>
+          </thead>
+          <tbody>${msgsHtml}</tbody>
+        </table>
+
         <div class="stmt-footer">
-          <span>كشف خاص بالزبون: ${escapeHtml(cust.name)}</span>
-          <span>لا يتضمن أي بيانات لزبائن آخرين أو سجلات مراجعة المالك</span>
+          <span>كشف خاص بالزبون: ${escapeHtml(cust.name)} (${escapeHtml(cust.phone || '-')})</span>
+          <span>معزول بالكامل عن بيانات الزبائن الآخرين وسجلات المراجعة</span>
         </div>
       `;
     }
@@ -2227,16 +2363,25 @@
     }
     window.addEventListener('afterprint', cleanupCustomerPrintMode);
     document.getElementById('exportPdfBtn').addEventListener('click', () => {
-      const cust = state.customers.find(c => c.id === state.selectedCustomerId);
+      let targetId = state.selectedCustomerId;
+      if (!targetId) {
+        try {
+          const sess = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+          if (sess && sess.customerId) targetId = sess.customerId;
+        } catch {}
+      }
+      const cust = state.customers.find(c => c.id === targetId);
       const layer = document.getElementById('printStatementLayer');
       if (!cust || !layer) return;
-      addAudit('تصدير PDF', `تم تصدير كشف حساب الزبون ${cust.name}`);
+      if (currentRole === 'owner') {
+        addAudit('تصدير PDF', `تم تصدير كشف حساب الزبون ${cust.name}`);
+      }
       layer.innerHTML = buildCustomerPrintHtml(cust);
       layer.classList.remove('hidden');
       layer.setAttribute('aria-hidden', 'false');
       document.body.classList.add('printing-customer-statement');
       window.print();
-      setTimeout(cleanupCustomerPrintMode, 1500);
+      setTimeout(cleanupCustomerPrintMode, 2000);
     });
 
     document.getElementById('bookingCustomerId')?.addEventListener('change', e => {
