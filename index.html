@@ -350,6 +350,36 @@
 
         <div class="summary-strip" id="customerSummaryStrip"></div>
         <div id="customerPlotsBar" style="margin-bottom:10px; font-size:12.5px; color:#0f766e; font-weight:700;"></div>
+        <div class="card owner-only" id="plotsManagerCard" style="background:#f8fbfa; border-color:#cfe0da; padding:10px 12px; margin-bottom:12px;">
+          <div class="detail-header" style="margin-bottom:8px;">
+            <h3 style="margin:0;">أحوال الزبون وإدارة السيكل</h3>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+              <button class="btn primary" type="button" id="plotIconBtn" title="إضافة حول جديد">🌿 إضافة حول</button>
+              <div id="plotQuickBox" class="hidden" style="display:inline-flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                <input type="text" id="newPlotInput" placeholder="اسم الحول..." style="width:auto; min-width:170px;" />
+                <button class="btn" type="button" id="clearPlotInputBtn" title="تنظيف الحقل">🧹 تنظيف</button>
+                <button class="btn ok" type="button" id="savePlotInputBtn" title="حفظ الحول">💾 حفظ</button>
+              </div>
+            </div>
+          </div>
+          <div id="customerPlotsEditor" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;"></div>
+          <div class="table-wrap">
+            <table style="min-width:520px;">
+              <thead>
+                <tr>
+                  <th>الحول</th>
+                  <th>السيكل الحالي</th>
+                  <th>الحالة</th>
+                  <th>إجمالي الحول</th>
+                  <th>المدفوع</th>
+                  <th>المتبقي</th>
+                  <th>إجراء السيكل</th>
+                </tr>
+              </thead>
+              <tbody id="plotsCycleTbody"></tbody>
+            </table>
+          </div>
+        </div>
         <div id="customerStatusBar" style="margin-bottom:10px; font-size:12.5px; font-weight:700;"></div>
 
         <div class="card hidden" id="customerPinCard" style="background:#f0fdf4; border-color:#86efac;">
@@ -992,9 +1022,54 @@
       if (!cust) { card.classList.add('hidden'); return; }
       card.classList.remove('hidden');
       document.getElementById('detailCustomerTitle').textContent = `ملف الزبون: ${cust.name}`;
-      const plotsList = Array.isArray(cust.plots) && cust.plots.length ? cust.plots.join('، ') : 'غير محدد';
+      const plotsArr = Array.isArray(cust.plots) ? cust.plots : [];
+      const plotsList = plotsArr.length ? plotsArr.join('، ') : 'غير محدد';
       const plotsBar = document.getElementById('customerPlotsBar');
       if (plotsBar) plotsBar.textContent = `أحوال الزبون: ${plotsList}`;
+      const plotsEditor = document.getElementById('customerPlotsEditor');
+      if (plotsEditor) {
+        plotsEditor.innerHTML = plotsArr.length ? plotsArr.map((p, idx) => `
+          <span style="display:inline-flex; align-items:center; gap:5px; background:#fff; border:1px solid #b8cec6; border-radius:999px; padding:4px 10px; font-size:12px; font-weight:700;">
+            <span>${escapeHtml(p)}</span>
+            <button class="btn-mini" type="button" title="تعديل الحول" data-rename-plot="${idx}" style="min-width:22px; height:22px; padding:0 4px;">✎</button>
+            <button class="btn-mini danger" type="button" title="حذف الحول" data-del-plot="${idx}" style="min-width:22px; height:22px; padding:0 4px;">✕</button>
+          </span>
+        `).join('') : '<span style="font-size:12px; color:#4b655e;">لا توجد أحوال مضافة لهذا الزبون.</span>';
+      }
+      const plotsCycleTbody = document.getElementById('plotsCycleTbody');
+      if (plotsCycleTbody) {
+        const custIrrAll = state.irrigations.filter(i => i.customerId === cust.id);
+        const plotNames = [...new Set([...plotsArr, ...custIrrAll.map(r => r.plot).filter(Boolean)])];
+        if (!plotNames.length) {
+          plotsCycleTbody.innerHTML = '<tr><td colspan="7">لا توجد أحوال مسجلة لهذا الزبون</td></tr>';
+        } else {
+          plotsCycleTbody.innerHTML = plotNames.map(pName => {
+            const rowsForPlot = custIrrAll.filter(r => r.plot === pName);
+            const activeRow = [...rowsForPlot].reverse().find(r => !r.closed);
+            const latestRow = rowsForPlot[rowsForPlot.length - 1];
+            const cycleNum = activeRow ? (activeRow.cycle || 1) : ((latestRow?.cycle || 0) + (latestRow?.closed ? 1 : 0) || 1);
+            const isOpenCycle = Boolean(activeRow);
+            const totalAmt = rowsForPlot.reduce((s, r) => s + Number(r.amount || 0), 0);
+            const totalPaid = rowsForPlot.reduce((s, r) => s + Number(r.paid || 0), 0);
+            const rem = Math.max(0, totalAmt - totalPaid);
+            return `
+              <tr>
+                <td><strong>${escapeHtml(pName)}</strong></td>
+                <td>دورة ${cycleNum}</td>
+                <td>${isOpenCycle ? '<span class="pill-status st-open">نشط</span>' : '<span class="pill-status st-closed">مقفل / جاهز لسطر جديد</span>'}</td>
+                <td>${totalAmt.toFixed(2)}</td>
+                <td>${totalPaid.toFixed(2)}</td>
+                <td>${rem.toFixed(2)}</td>
+                <td>
+                  <button class="btn-cycle ${isOpenCycle ? 'open' : 'closed'}" type="button" data-close-plot-cycle="${escapeHtml(pName)}" ${isOpenCycle ? '' : 'disabled'}>
+                    ${isOpenCycle ? 'قفل السيكل' : 'مقفل'}
+                  </button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+      }
       const statusBar = document.getElementById('customerStatusBar');
       if (statusBar) {
         const parts = [];
@@ -1300,6 +1375,105 @@
     document.getElementById('closeDetailBtn').addEventListener('click', () => { state.selectedCustomerId = null; saveState(); renderCustomerDetail(); });
 
     document.addEventListener('click', e => {
+      const plotIconBtn = e.target.closest('#plotIconBtn');
+      if (plotIconBtn) {
+        const box = document.getElementById('plotQuickBox');
+        const inp = document.getElementById('newPlotInput');
+        if (box) {
+          box.classList.toggle('hidden');
+          if (!box.classList.contains('hidden') && inp) inp.focus();
+        }
+        return;
+      }
+      const clearPlotInputBtn = e.target.closest('#clearPlotInputBtn');
+      if (clearPlotInputBtn) {
+        const inp = document.getElementById('newPlotInput');
+        if (inp) { inp.value = ''; inp.focus(); }
+        return;
+      }
+      const savePlotInputBtn = e.target.closest('#savePlotInputBtn');
+      if (savePlotInputBtn) {
+        const cust = state.customers.find(x => x.id === state.selectedCustomerId);
+        const inp = document.getElementById('newPlotInput');
+        if (!cust || !inp) return;
+        const val = inp.value.trim();
+        if (!val) return;
+        cust.plots = Array.isArray(cust.plots) ? cust.plots : [];
+        if (!cust.plots.includes(val)) cust.plots.push(val);
+        const existingCycles = state.irrigations.filter(r => r.customerId === cust.id && r.plot === val);
+        const nextCycle = existingCycles.length ? Math.max(...existingCycles.map(r => Number(r.cycle || 1))) + (existingCycles.every(r => r.closed) ? 1 : 0) : 1;
+        if (!existingCycles.some(r => !r.closed)) {
+          state.irrigations.push({
+            id: 'i_' + Date.now(), customerId: cust.id, plot: val,
+            date: new Date().toISOString().slice(0, 10), hours: 0, minutes: 0,
+            irrigationType: 'نهار', zone: 'وادي', crop: 'زرع', rate: 0,
+            amount: 0, paid: 0, cycle: nextCycle, indexInCycle: 1, status: 'مفتوح', closed: false
+          });
+        }
+        inp.value = '';
+        document.getElementById('plotQuickBox')?.classList.add('hidden');
+        saveState();
+        addAudit('حفظ حول للزبون', `تم حفظ الحول "${val}" للزبون ${cust.name}`);
+        renderCustomers(); renderCustomerDetail();
+        return;
+      }
+      const closePlotCycleBtn = e.target.closest('[data-close-plot-cycle]');
+      if (closePlotCycleBtn) {
+        const cust = state.customers.find(x => x.id === state.selectedCustomerId);
+        if (!cust) return;
+        const pName = closePlotCycleBtn.dataset.closePlotCycle;
+        const rowsForPlot = state.irrigations.filter(r => r.customerId === cust.id && r.plot === pName);
+        const activeRow = [...rowsForPlot].reverse().find(r => !r.closed);
+        if (!activeRow) return;
+        const remaining = Math.max(0, Number(activeRow.amount || 0) - Number(activeRow.paid || 0));
+        activeRow.closed = true;
+        activeRow.status = 'مغلق';
+        const nextCycle = Number(activeRow.cycle || 1) + 1;
+        state.irrigations.push({
+          id: 'i_' + Date.now(), customerId: cust.id, plot: pName,
+          date: new Date().toISOString().slice(0, 10), hours: 0, minutes: 0,
+          irrigationType: activeRow.irrigationType || 'نهار', zone: activeRow.zone || 'وادي', crop: activeRow.crop || 'زرع',
+          rate: Number(activeRow.rate || 0), amount: remaining, paid: 0,
+          cycle: nextCycle, indexInCycle: 1, status: remaining > 0 ? 'مرحّل' : 'مفتوح', closed: false
+        });
+        saveState();
+        addAudit('قفل سيكل حول', `تم قفل سيكل الحول "${pName}" وفتح سطر جديد للدورة ${nextCycle}`);
+        renderCustomers(); renderCustomerDetail();
+        return;
+      }
+      const renamePlotBtn = e.target.closest('[data-rename-plot]');
+      if (renamePlotBtn) {
+        const cust = state.customers.find(x => x.id === state.selectedCustomerId);
+        if (!cust || !Array.isArray(cust.plots)) return;
+        const idx = Number(renamePlotBtn.dataset.renamePlot);
+        const oldName = cust.plots[idx];
+        if (oldName === undefined) return;
+        const nextName = prompt('تعديل اسم الحول:', oldName);
+        if (nextName === null) return;
+        const trimmed = nextName.trim();
+        if (!trimmed) return;
+        cust.plots[idx] = trimmed;
+        cust.plots = [...new Set(cust.plots)];
+        state.irrigations.forEach(r => { if (r.customerId === cust.id && r.plot === oldName) r.plot = trimmed; });
+        state.bookings.forEach(b => { if (b.customerId === cust.id && b.plot === oldName) b.plot = trimmed; });
+        saveState();
+        addAudit('تعديل حول للزبون', `تم تعديل الحول "${oldName}" إلى "${trimmed}" للزبون ${cust.name}`);
+        renderCustomers(); renderCustomerDetail(); renderBookings(); renderHomeBookings();
+        return;
+      }
+      const delPlotBtn = e.target.closest('[data-del-plot]');
+      if (delPlotBtn) {
+        const cust = state.customers.find(x => x.id === state.selectedCustomerId);
+        if (!cust || !Array.isArray(cust.plots)) return;
+        const idx = Number(delPlotBtn.dataset.delPlot);
+        const removed = cust.plots[idx];
+        if (removed === undefined) return;
+        cust.plots.splice(idx, 1);
+        saveState();
+        addAudit('حذف حول من الزبون', `تم حذف الحول "${removed}" من الزبون ${cust.name}`);
+        renderCustomers(); renderCustomerDetail();
+        return;
+      }
       const openCust = e.target.closest('[data-open-customer]');
       if (openCust) { state.selectedCustomerId = openCust.dataset.openCustomer; saveState(); renderCustomerDetail(); return; }
       const editCust = e.target.closest('[data-edit-customer]');
