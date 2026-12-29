@@ -227,6 +227,28 @@
       .no-print, #loginGate { display: none !important; }
       .container { max-width: 100%; margin: 0; padding: 0; }
       .card { border: 1px solid #999; box-shadow: none; }
+      body.printing-customer-statement .topbar,
+      body.printing-customer-statement .sync-bar,
+      body.printing-customer-statement #customerFormCard,
+      body.printing-customer-statement #customersListCard,
+      body.printing-customer-statement #homeBookingsCard,
+      body.printing-customer-statement #plotsManagerCard,
+      body.printing-customer-statement #customerPinCard,
+      body.printing-customer-statement #quickPaymentBox,
+      body.printing-customer-statement #tab-bookings,
+      body.printing-customer-statement #tab-messages,
+      body.printing-customer-statement #tab-audit,
+      body.printing-customer-statement .detail-actions,
+      body.printing-customer-statement #addIrrigationRowBtn,
+      body.printing-customer-statement #closeDetailBtn { display: none !important; }
+      body.printing-customer-statement #tab-customers { display: block !important; }
+      body.printing-customer-statement #customerDetailCard {
+        display: block !important;
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
     }
   </style>
 
@@ -1966,10 +1988,16 @@
       window.open(phone ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
       addAudit('إرسال واتساب', `تم فتح كشف حساب الزبون ${cust.name}`);
     });
+    function cleanupCustomerPrintMode() {
+      document.body.classList.remove('printing-customer-statement');
+    }
+    window.addEventListener('afterprint', cleanupCustomerPrintMode);
     document.getElementById('exportPdfBtn').addEventListener('click', () => {
       const cust = state.customers.find(c => c.id === state.selectedCustomerId);
       if (cust) addAudit('تصدير PDF', `تم تصدير كشف حساب الزبون ${cust.name}`);
+      document.body.classList.add('printing-customer-statement');
       window.print();
+      setTimeout(cleanupCustomerPrintMode, 1200);
     });
 
     document.getElementById('bookingCustomerId')?.addEventListener('change', e => {
