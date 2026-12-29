@@ -2514,10 +2514,8 @@
         window.print();
       }, 250);
     });
-    window.addEventListener('afterprint', function () {
-      setTimeout(function () { window.close(); }, 300);
-    });
-  <\/script>
+    // لا نغلق التبويب تلقائياً على الجوال حتى لا يُلغى حفظ PDF
+  </script>
 </body>
 </html>`;
     }
@@ -2552,6 +2550,7 @@
       const cust = state.customers.find(c => c.id === targetId);
       if (!cust) return;
 
+      // أوقف أي مزامنة أو إعادة رسم أثناء التصدير
       if (typeof cloudPushTimer !== 'undefined' && cloudPushTimer) {
         clearTimeout(cloudPushTimer);
         cloudPushTimer = null;
@@ -2570,14 +2569,28 @@
         renderAudit();
       }
 
-      const printWin = window.open('', '_blank', 'width=900,height=700');
-      if (!printWin) {
-        alert('تم حظر النافذة المنبثقة من المتصفح. اسمح بالنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة.');
-        return;
+      const docHtml = buildStandalonePrintDocumentHtml(cust);
+      let opened = false;
+      try {
+        const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
+        const blobUrl = URL.createObjectURL(blob);
+        const win = window.open(blobUrl, '_blank');
+        if (win) {
+          opened = true;
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+        }
+      } catch {}
+
+      if (!opened) {
+        const printWin = window.open('', '_blank');
+        if (!printWin) {
+          alert('تم حظر النافذة المنبثقة من المتصفح. اسمح بالنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة.');
+          return;
+        }
+        printWin.document.open();
+        printWin.document.write(docHtml);
+        printWin.document.close();
       }
-      printWin.document.open();
-      printWin.document.write(buildStandalonePrintDocumentHtml(cust));
-      printWin.document.close();
     });
 
     document.getElementById('bookingCustomerId')?.addEventListener('change', e => {
