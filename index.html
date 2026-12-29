@@ -2453,8 +2453,18 @@
         layer.classList.add('hidden');
         layer.setAttribute('aria-hidden', 'true');
       }
+      const detailCard = document.getElementById('customerDetailCard');
+      if (detailCard && state.selectedCustomerId) {
+        detailCard.classList.remove('hidden');
+        detailCard.classList.remove('page-sub-hidden');
+      }
     }
-    window.addEventListener('afterprint', cleanupCustomerPrintMode);
+    let isPrintingStatement = false;
+    window.addEventListener('afterprint', () => {
+      setTimeout(() => {
+        if (!isPrintingStatement) cleanupCustomerPrintMode();
+      }, 600);
+    });
     document.getElementById('exportPdfBtn').addEventListener('click', () => {
       let targetId = state.selectedCustomerId;
       if (!targetId) {
@@ -2466,15 +2476,49 @@
       const cust = state.customers.find(c => c.id === targetId);
       const layer = document.getElementById('printStatementLayer');
       if (!cust || !layer) return;
-      if (currentRole === 'owner') {
-        addAudit('تصدير PDF', `تم تصدير كشف حساب الزبون ${cust.name}`);
-      }
+
+      isPrintingStatement = true;
       layer.innerHTML = buildCustomerPrintHtml(cust);
       layer.classList.remove('hidden');
       layer.setAttribute('aria-hidden', 'false');
       document.body.classList.add('printing-customer-statement');
-      window.print();
-      setTimeout(cleanupCustomerPrintMode, 2000);
+
+      // أوقف المزامنة الدورية أثناء الطباعة لتفادي إعادة الرسم أو إظهار خطأ (400)
+      if (typeof cloudPushTimer !== 'undefined' && cloudPushTimer) {
+        clearTimeout(cloudPushTimer);
+        cloudPushTimer = null;
+      }
+
+      if (currentRole === 'owner') {
+        const entry = {
+          id: 'a_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          time: new Date().toISOString().slice(0, 16).replace('T', ' '),
+          action: 'تصدير PDF',
+          details: `تم تصدير كشف حساب الزبون ${cust.name}`,
+          read: false
+        };
+        state.audits.unshift(entry);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        renderAudit();
+      }
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          window.print();
+          setTimeout(() => {
+            isPrintingStatement = false;
+            cleanupCustomerPrintMode();
+            if (typeof activateIsolatedPage === 'function') {
+              const isCustomerRole = (typeof currentRole !== 'undefined' && currentRole === 'customer');
+              activateIsolatedPage(isCustomerRole ? 'customer-detail' : 'customer-detail');
+            }
+            renderCustomers();
+            renderCustomerDetail();
+            renderBookings();
+            renderHomeBookings();
+          }, 1500);
+        });
+      });
     });
 
     document.getElementById('bookingCustomerId')?.addEventListener('change', e => {
