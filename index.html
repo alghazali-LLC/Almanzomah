@@ -227,43 +227,100 @@
       .no-print, #loginGate { display: none !important; }
       .container { max-width: 100%; margin: 0; padding: 0; }
       .card { border: 1px solid #999; box-shadow: none; }
-      body.printing-customer-statement > .container > :not(#tab-customers),
-      body.printing-customer-statement #tab-customers > :not(#customerDetailCard),
-      body.printing-customer-statement #customerDetailCard .detail-actions,
-      body.printing-customer-statement #customerDetailCard #quickPaymentBox,
-      body.printing-customer-statement #customerDetailCard #plotsManagerCard,
-      body.printing-customer-statement #customerDetailCard #customerPinCard,
-      body.printing-customer-statement #customerDetailCard #addIrrigationRowBtn,
-      body.printing-customer-statement #customerDetailCard #closeDetailBtn,
-      body.printing-customer-statement #customerDetailCard .owner-only { display: none !important; }
+
+      body.printing-customer-statement * {
+        visibility: hidden !important;
+      }
+      body.printing-customer-statement #printStatementLayer,
+      body.printing-customer-statement #printStatementLayer * {
+        visibility: visible !important;
+      }
       body.printing-customer-statement {
         background: #fff !important;
         margin: 0 !important;
         padding: 0 !important;
       }
-      body.printing-customer-statement .container {
-        max-width: 100% !important;
+      body.printing-customer-statement #printStatementLayer {
+        position: static !important;
+        display: block !important;
         width: 100% !important;
         margin: 0 !important;
-        padding: 0 !important;
+        padding: 12px !important;
+        color: #0f2922 !important;
+        font-size: 12px !important;
       }
-      body.printing-customer-statement #tab-customers {
-        display: block !important;
+      .stmt-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        border-bottom: 2px solid #0f766e;
+        padding-bottom: 10px;
+        margin-bottom: 14px;
+        gap: 12px;
       }
-      body.printing-customer-statement #customerDetailCard {
-        display: block !important;
-        border: none !important;
-        box-shadow: none !important;
-        padding: 0 !important;
-        margin: 0 !important;
+      .stmt-header h1 {
+        margin: 0 0 4px;
+        font-size: 18px;
+        color: #0f766e;
       }
-      body.printing-customer-statement .table-wrap {
-        overflow: visible !important;
-        border: 1px solid #999 !important;
+      .stmt-meta {
+        font-size: 12px;
+        color: #334155;
+        line-height: 1.7;
       }
-      body.printing-customer-statement table {
-        min-width: 0 !important;
-        width: 100% !important;
+      .stmt-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+      .stmt-box {
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 8px 10px;
+        background: #f8fafc;
+      }
+      .stmt-box span {
+        display: block;
+        font-size: 11px;
+        color: #475569;
+      }
+      .stmt-box strong {
+        font-size: 14px;
+        color: #0f2922;
+      }
+      .stmt-section-title {
+        margin: 14px 0 6px;
+        font-size: 14px;
+        font-weight: 800;
+        color: #115e59;
+        border-right: 4px solid #0f766e;
+        padding-right: 8px;
+      }
+      .stmt-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 12px;
+        font-size: 11px;
+      }
+      .stmt-table th, .stmt-table td {
+        border: 1px solid #94a3b8;
+        padding: 5px 6px;
+        text-align: center;
+        white-space: normal;
+      }
+      .stmt-table th {
+        background: #dff0ea;
+        color: #0f2922;
+      }
+      .stmt-footer {
+        margin-top: 14px;
+        padding-top: 8px;
+        border-top: 1px dashed #94a3b8;
+        font-size: 11px;
+        color: #475569;
+        display: flex;
+        justify-content: space-between;
       }
     }
   </style>
@@ -2004,16 +2061,182 @@
       window.open(phone ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}` : `https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
       addAudit('إرسال واتساب', `تم فتح كشف حساب الزبون ${cust.name}`);
     });
+    function buildCustomerPrintHtml(cust) {
+      const t = getCustomerTotals(cust.id);
+      const plotsArr = Array.isArray(cust.plots) && cust.plots.length ? cust.plots.join('، ') : 'غير محدد';
+      const custBookings = state.bookings.filter(b => b.customerId === cust.id);
+      const custIrr = state.irrigations.filter(i => i.customerId === cust.id);
+      const nowStr = new Date().toISOString().slice(0, 16).replace('T', ' ');
+      const statusText = `${cust.isSupervisor ? 'مشرف' : 'زبون'}${cust.exempt ? ' — معفي من الرسوم' : ' — خاضع للحساب'}`;
+
+      const bookingsRowsHtml = custBookings.length
+        ? custBookings.map((b, idx) => {
+            const amt = Number(b.amount || 0);
+            const adv = Number(b.advance || 0);
+            const rem = Math.max(0, amt - adv);
+            return `<tr>
+              <td>${idx + 1}</td>
+              <td>${escapeHtml(b.plot || '-')}</td>
+              <td>${escapeHtml(b.date || '-')}</td>
+              <td>${amt.toFixed(2)}</td>
+              <td>${adv.toFixed(2)}</td>
+              <td>${rem.toFixed(2)}</td>
+            </tr>`;
+          }).join('')
+        : '<tr><td colspan="6">لا توجد حجوزات مسجلة لهذا الزبون</td></tr>';
+
+      const irrRowsHtml = custIrr.length
+        ? custIrr.map((r, idx) => {
+            const hrs = Number(r.hours || 0);
+            const mins = Number(r.minutes || 0);
+            const rate = Number(r.rate || 0);
+            const amt = Number(r.amount || 0);
+            const paid = Number(r.paid || 0);
+            const rem = Math.max(0, amt - paid);
+            return `<tr>
+              <td>${idx + 1}</td>
+              <td>${escapeHtml(r.plot || '-')}</td>
+              <td>${escapeHtml(r.date || '-')}</td>
+              <td>${hrs} س / ${mins} د</td>
+              <td>${escapeHtml(r.irrigationType || 'نهار')}</td>
+              <td>${escapeHtml(r.zone || 'وادي')}</td>
+              <td>${escapeHtml(r.crop || 'زرع')}</td>
+              <td>${rate.toFixed(2)}</td>
+              <td>${amt.toFixed(2)}</td>
+              <td>${paid.toFixed(2)}</td>
+              <td>${rem.toFixed(2)}</td>
+              <td>دورة ${r.cycle || 1} #${r.indexInCycle || 1}</td>
+              <td>${r.closed ? 'منتهي' : (r.status || 'نشط')}</td>
+            </tr>`;
+          }).join('')
+        : '<tr><td colspan="13">لا توجد ريات مسجلة لهذا الزبون</td></tr>';
+
+      const plotNames = [...new Set([...(cust.plots || []), ...custIrr.map(r => r.plot).filter(Boolean)])];
+      const cyclesHtml = plotNames.length
+        ? plotNames.map(pName => {
+            const rowsForPlot = custIrr.filter(r => r.plot === pName);
+            const activeRow = [...rowsForPlot].reverse().find(r => !r.closed);
+            const latestRow = rowsForPlot[rowsForPlot.length - 1];
+            const cycleNum = activeRow ? (activeRow.cycle || 1) : ((latestRow?.cycle || 0) + (latestRow?.closed ? 1 : 0) || 1);
+            const totalAmt = rowsForPlot.reduce((s, r) => s + Number(r.amount || 0), 0);
+            const totalPaid = rowsForPlot.reduce((s, r) => s + Number(r.paid || 0), 0);
+            const rem = Math.max(0, totalAmt - totalPaid);
+            return `<tr>
+              <td>${escapeHtml(pName)}</td>
+              <td>دورة ${cycleNum}</td>
+              <td>${activeRow ? 'نشط' : 'مقفل'}</td>
+              <td>${totalAmt.toFixed(2)}</td>
+              <td>${totalPaid.toFixed(2)}</td>
+              <td>${rem.toFixed(2)}</td>
+            </tr>`;
+          }).join('')
+        : '<tr><td colspan="6">لا توجد دورات أحوال</td></tr>';
+
+      return `
+        <div class="stmt-header">
+          <div>
+            <h1>كشف حساب تفصيلي — ${escapeHtml(cust.name)}</h1>
+            <div class="stmt-meta">
+              <strong>منظومة محمد ناجي الغزالي</strong> — شعب القيل ووديانها<br/>
+              رقم الهاتف: ${escapeHtml(cust.phone || '-')} | الصفة والحالة: ${escapeHtml(statusText)}<br/>
+              الأحوال المسجلة: ${escapeHtml(plotsArr)}
+            </div>
+          </div>
+          <div class="stmt-meta" style="text-align:left;">
+            تاريخ التصدير: ${escapeHtml(nowStr)}<br/>
+            معرّف الملف: ${escapeHtml(cust.id)}
+          </div>
+        </div>
+
+        <div class="stmt-grid">
+          <div class="stmt-box"><span>المبلغ المقدم الأساسي</span><strong>${Number(cust.advance || 0).toFixed(2)}</strong></div>
+          <div class="stmt-box"><span>إجمالي المبالغ</span><strong>${t.totalAmount.toFixed(2)}</strong></div>
+          <div class="stmt-box"><span>إجمالي المدفوع / المقدم</span><strong>${t.totalPaid.toFixed(2)}</strong></div>
+          <div class="stmt-box"><span>المتبقي النهائي</span><strong>${t.remaining.toFixed(2)}</strong></div>
+          <div class="stmt-box"><span>عدد الريات</span><strong>${t.irrCount}</strong></div>
+          <div class="stmt-box"><span>إجمالي الساعات</span><strong>${t.totalHours.toFixed(2)}</strong></div>
+        </div>
+
+        <div class="stmt-section-title">ملخص دورات الأحوال (السيكل)</div>
+        <table class="stmt-table">
+          <thead>
+            <tr>
+              <th>الحول</th>
+              <th>السيكل</th>
+              <th>الحالة</th>
+              <th>إجمالي الحول</th>
+              <th>المدفوع</th>
+              <th>المتبقي</th>
+            </tr>
+          </thead>
+          <tbody>${cyclesHtml}</tbody>
+        </table>
+
+        <div class="stmt-section-title">حجوزات الزبون</div>
+        <table class="stmt-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>الحول</th>
+              <th>التاريخ</th>
+              <th>القيمة</th>
+              <th>المقدم</th>
+              <th>المتبقي</th>
+            </tr>
+          </thead>
+          <tbody>${bookingsRowsHtml}</tbody>
+        </table>
+
+        <div class="stmt-section-title">سجل الري والحسابات التفصيلي</div>
+        <table class="stmt-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>الحول</th>
+              <th>التاريخ</th>
+              <th>المدة</th>
+              <th>نوع الري</th>
+              <th>الموقع</th>
+              <th>المحصول</th>
+              <th>سعر الساعة</th>
+              <th>المبلغ الكامل</th>
+              <th>المقدم</th>
+              <th>الباقي</th>
+              <th>الدورة / الرقم</th>
+              <th>الحالة</th>
+            </tr>
+          </thead>
+          <tbody>${irrRowsHtml}</tbody>
+        </table>
+
+        <div class="stmt-footer">
+          <span>كشف خاص بالزبون: ${escapeHtml(cust.name)}</span>
+          <span>لا يتضمن أي بيانات لزبائن آخرين أو سجلات مراجعة المالك</span>
+        </div>
+      `;
+    }
+
     function cleanupCustomerPrintMode() {
+      const layer = document.getElementById('printStatementLayer');
       document.body.classList.remove('printing-customer-statement');
+      if (layer) {
+        layer.innerHTML = '';
+        layer.classList.add('hidden');
+        layer.setAttribute('aria-hidden', 'true');
+      }
     }
     window.addEventListener('afterprint', cleanupCustomerPrintMode);
     document.getElementById('exportPdfBtn').addEventListener('click', () => {
       const cust = state.customers.find(c => c.id === state.selectedCustomerId);
-      if (cust) addAudit('تصدير PDF', `تم تصدير كشف حساب الزبون ${cust.name}`);
+      const layer = document.getElementById('printStatementLayer');
+      if (!cust || !layer) return;
+      addAudit('تصدير PDF', `تم تصدير كشف حساب الزبون ${cust.name}`);
+      layer.innerHTML = buildCustomerPrintHtml(cust);
+      layer.classList.remove('hidden');
+      layer.setAttribute('aria-hidden', 'false');
       document.body.classList.add('printing-customer-statement');
       window.print();
-      setTimeout(cleanupCustomerPrintMode, 1200);
+      setTimeout(cleanupCustomerPrintMode, 1500);
     });
 
     document.getElementById('bookingCustomerId')?.addEventListener('change', e => {
@@ -2231,5 +2454,6 @@
       app.style.visibility = 'hidden';
     })();
   </script>
+  <div id="printStatementLayer" class="hidden" aria-hidden="true"></div>
 </body>
 </html>
