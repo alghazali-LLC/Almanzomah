@@ -2504,17 +2504,31 @@
 </head>
 <body>
   <div class="print-bar">
-    <button type="button" onclick="window.print()">طباعة / حفظ PDF</button>
-    <button type="button" onclick="window.close()">إغلاق</button>
+    <button type="button" id="btnPrintNow">طباعة / حفظ PDF</button>
+    <button type="button" id="btnCloseWin">إغلاق</button>
+  </div>
+  <div id="printFallbackNote" style="display:none; background:#fef3c7; border:1px solid #f59e0b; color:#78350f; padding:8px 12px; border-radius:8px; margin-bottom:12px; font-size:12px; font-weight:700;">
+    إذا لم يفتح مربع الطباعة تلقائياً في متصفح الجوال: اضغط على قائمة المتصفح (⋮ أو المشاركة) واختر <strong>طباعة / Print</strong> ثم <strong>حفظ كـ PDF</strong>.
   </div>
   ${bodyHtml}
   <script>
-    window.addEventListener('load', function () {
+    function triggerPrint() {
+      try { window.focus(); window.print(); } catch (e) {}
       setTimeout(function () {
-        window.print();
-      }, 250);
+        var note = document.getElementById('printFallbackNote');
+        if (note) note.style.display = 'block';
+      }, 900);
+    }
+    var pBtn = document.getElementById('btnPrintNow');
+    var cBtn = document.getElementById('btnCloseWin');
+    if (pBtn) pBtn.addEventListener('click', triggerPrint);
+    if (cBtn) cBtn.addEventListener('click', function () {
+      try { window.close(); } catch (e) {}
+      if (window.history.length > 1) window.history.back();
     });
-    // لا نغلق التبويب تلقائياً على الجوال حتى لا يُلغى حفظ PDF
+    window.addEventListener('load', function () {
+      setTimeout(triggerPrint, 300);
+    });
   </script>
 </body>
 </html>`;
@@ -2550,7 +2564,6 @@
       const cust = state.customers.find(c => c.id === targetId);
       if (!cust) return;
 
-      // أوقف أي مزامنة أو إعادة رسم أثناء التصدير
       if (typeof cloudPushTimer !== 'undefined' && cloudPushTimer) {
         clearTimeout(cloudPushTimer);
         cloudPushTimer = null;
@@ -2570,26 +2583,34 @@
       }
 
       const docHtml = buildStandalonePrintDocumentHtml(cust);
-      let opened = false;
-      try {
-        const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
-        const blobUrl = URL.createObjectURL(blob);
-        const win = window.open(blobUrl, '_blank');
-        if (win) {
-          opened = true;
-          setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
-        }
-      } catch {}
-
-      if (!opened) {
-        const printWin = window.open('', '_blank');
-        if (!printWin) {
-          alert('تم حظر النافذة المنبثقة من المتصفح. اسمح بالنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة.');
-          return;
-        }
+      const printWin = window.open('', '_blank', 'width=900,height=700');
+      if (printWin) {
         printWin.document.open();
         printWin.document.write(docHtml);
         printWin.document.close();
+        return;
+      }
+      try {
+        const blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 15000);
+      } catch {
+        const layer = document.getElementById('printStatementLayer');
+        if (layer) {
+          layer.innerHTML = buildCustomerPrintHtml(cust);
+          layer.classList.remove('hidden');
+          layer.removeAttribute('aria-hidden');
+          document.body.classList.add('printing-customer-statement');
+          window.print();
+          setTimeout(cleanupCustomerPrintMode, 800);
+        }
       }
     });
 
