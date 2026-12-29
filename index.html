@@ -157,11 +157,18 @@
       padding: 12px 16px; border-top: 1px solid var(--border); background: #f8fbfa; flex-shrink: 0;
     }
 
-    .summary-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 9px; margin-bottom: 12px; }
+    .summary-strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
+    @media (max-width: 900px) { .summary-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 540px) { .summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .summary-pill {
       background: linear-gradient(180deg, #f3faf7 0%, #e7f3ef 100%);
       border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; font-size: 12.5px;
     }
+    .summary-pill.compact { padding: 6px 8px; font-size: 11px; border-radius: 8px; }
+    .summary-pill.compact strong { font-size: 13px; margin-top: 1px; }
+    .summary-pill.actionable { cursor: pointer; background: linear-gradient(180deg, #ecfdf5 0%, #d1fae5 100%); border-color: #34d399; transition: transform 0.12s ease, box-shadow 0.12s ease; }
+    .summary-pill.actionable:hover { transform: translateY(-1px); box-shadow: 0 4px 10px rgba(16, 185, 129, 0.22); }
+    .pay-quick-box { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; background: #ecfdf5; border: 1px solid #6ee7b7; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
     .summary-pill strong { display: block; font-size: 15px; color: var(--primary-dark); margin-top: 2px; }
 
     .detail-header {
@@ -222,7 +229,9 @@
       .card { border: 1px solid #999; box-shadow: none; }
     }
   </style>
-</head>
+
+    <script id="shabAlqeelVillageData" type="application/json">{"village": "شعب القيل", "clan": "بني الغزالي", "related_areas": ["وادي اللحاء", "اسمر قرب عدسان", "شعبة الوقيط", "النادرة", "الرضائي"], "water_source": {"well_location": "اسمر قرب عدسان", "well_depth_m": 40, "pipeline_length_m": "600-750", "pipe_size": "3 إنش حديد", "cable": "70mm² ألمنيوم", "elevation_gain_m": "30-40"}, "plots_ahwal": [{"id": "k1", "name": "حول شعب القيل الرئيسي", "zone": "مرتفعات", "crop": "بن", "status": "نشط", "notes": "إحياء القرية وزراعة البن"}, {"id": "k2", "name": "حول وادي اللحاء", "zone": "وادي", "crop": "بن", "status": "نشط", "notes": "مرتبطة بالامتداد الوادي"}, {"id": "k3", "name": "حول شعبة الوقيط", "zone": "وادي", "crop": "زرع", "status": "قيد التوثيق", "notes": "مجرى/شعبة محلية"}, {"id": "k4", "name": "حول النقيل والمستوى", "zone": "مرتفعات", "crop": "زرع", "status": "تخطيط", "notes": "تحويل مسار النقيل عبر أراضٍ مستوية"}]}</script>
+  </head>
 <body>
   <div class="container">
     <div class="topbar">
@@ -361,6 +370,18 @@
         </div>
 
         <div class="summary-strip" id="customerSummaryStrip"></div>
+        <div class="pay-quick-box hidden owner-only" id="quickPaymentBox">
+          <div style="min-width:160px; flex:1;">
+            <label for="quickPayAmount">مبلغ التسديد الفوري</label>
+            <input type="number" step="0.01" min="0.01" id="quickPayAmount" placeholder="أدخل المبلغ المسدد..." />
+          </div>
+          <div style="min-width:150px;">
+            <label for="quickPayPlot">الحول المستهدف (اختياري)</label>
+            <select id="quickPayPlot"></select>
+          </div>
+          <button class="btn ok" type="button" id="confirmQuickPayBtn">تأكيد التسديد</button>
+          <button class="btn" type="button" id="cancelQuickPayBtn">إلغاء</button>
+        </div>
         <div id="customerPlotsBar" style="margin-bottom:10px; font-size:12.5px; color:#0f766e; font-weight:700;"></div>
         <div class="card owner-only" id="plotsManagerCard" style="background:#f8fbfa; border-color:#cfe0da; padding:10px 12px; margin-bottom:12px;">
           <div class="detail-header" style="margin-bottom:8px;">
@@ -552,6 +573,50 @@
           <button type="submit" class="btn primary">حفظ كلمة المرور</button>
           <span id="ownerPassMsg" style="font-size:12px; color:#15803d; font-weight:700;"></span>
         </form>
+      </div>
+      <div class="card">
+        <h2>إدارة المشرفين المستقلين (بدون ربط بالزبائن)</h2>
+        <form id="supervisorForm" style="margin-bottom:12px;">
+          <input type="hidden" id="supId" />
+          <div class="grid">
+            <div>
+              <label>اسم المشرف</label>
+              <input type="text" id="supName" required placeholder="مثال: سالم الغزالي" />
+            </div>
+            <div>
+              <label>رقم الهاتف</label>
+              <input type="tel" id="supPhone" placeholder="77..." />
+            </div>
+            <div>
+              <label>رمز الدخول السري</label>
+              <input type="text" id="supPin" required minlength="4" maxlength="12" placeholder="4 أرقام فأكثر" />
+            </div>
+            <div style="display:flex; align-items:flex-end; padding-bottom:6px;">
+              <label style="display:flex; align-items:center; gap:6px; margin:0; cursor:pointer;">
+                <input type="checkbox" id="supActive" checked style="width:auto;" />
+                <span>نشط</span>
+              </label>
+            </div>
+          </div>
+          <div style="margin-top:10px; display:flex; gap:8px;">
+            <button type="submit" class="btn primary">حفظ المشرف</button>
+            <button type="button" class="btn" id="resetSupervisorBtn">إلغاء</button>
+          </div>
+        </form>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الاسم</th>
+                <th>الهاتف</th>
+                <th>الرمز</th>
+                <th>الحالة</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="supervisorsTbody"></tbody>
+          </table>
+        </div>
       </div>
       <div class="card">
         <h2>سجل مراجعة المالك</h2>
@@ -774,7 +839,8 @@
 
     const defaultState = {
       customers: [
-        { id: 'c1', name: 'أحمد الغزالي', phone: '770000001', advance: 500, plots: ['حول الوادي'], isSupervisor: false, exempt: false }
+        { id: 'c1', name: 'أحمد الغزالي', phone: '770000001', advance: 500, plots: ['حول الوادي'], isSupervisor: false, exempt: false },
+        {"id": "c_shab_alqeel", "name": "قرية شعب القيل (بني الغزالي)", "phone": "", "advance": 0, "plots": ["حول شعب القيل الرئيسي", "حول وادي اللحاء", "حول شعبة الوقيط", "حول النقيل والمستوى"], "isSupervisor": false, "exempt": false}
       ],
       bookings: [
         { id: 'b1', customerId: 'c1', plot: 'حول الوادي', amount: 2000, advance: 500, date: '2026-12-01' }
@@ -806,7 +872,8 @@
           'خزان شرب مضخة': 3000
         }
       },
-      selectedCustomerId: 'c1'
+      selectedCustomerId: 'c1',
+      supervisors: []
     };
 
     function cloneDefault() { return JSON.parse(JSON.stringify(defaultState)); }
@@ -827,7 +894,8 @@
           messages: Array.isArray(parsed.messages) ? parsed.messages : [],
           audits: Array.isArray(parsed.audits) ? parsed.audits : [],
           irrigationMatrix: mergeIrrigationMatrix(parsed.irrigationMatrix),
-          selectedCustomerId: parsed.selectedCustomerId || null
+          selectedCustomerId: parsed.selectedCustomerId || null,
+          supervisors: Array.isArray(parsed.supervisors) ? parsed.supervisors : []
         };
       } catch { return cloneDefault(); }
     }
@@ -930,14 +998,15 @@
             messages: Array.isArray(data.state.messages) ? data.state.messages : state.messages,
             audits: Array.isArray(data.state.audits) ? data.state.audits : [],
             irrigationMatrix: mergeIrrigationMatrix(data.state.irrigationMatrix),
-            selectedCustomerId: data.state.selectedCustomerId || null
+            selectedCustomerId: data.state.selectedCustomerId || null,
+            supervisors: Array.isArray(data.state.supervisors) ? data.state.supervisors : []
           };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           localStorage.setItem(CLOUD_UPDATED_KEY, String(remoteTs));
           if (data.pins && typeof data.pins === 'object') {
             localStorage.setItem(CUST_PASS_KEY, JSON.stringify(data.pins));
           }
-          renderCustomers(); renderCustomerDetail(); renderBookings(); renderHomeBookings(); renderMessages(); renderAudit();
+          renderCustomers(); renderCustomerDetail(); renderBookings(); renderHomeBookings(); renderMessages(); renderAudit(); renderSupervisors();
         }
         setCloudStatus(true, `Firebase مباشر (${CLOUD_ROOM_ID}) — متصل`);
         return true;
@@ -1015,7 +1084,9 @@
       const totalAmount = bookingAmount + irrAmount;
       const totalPaid = baseAdvance + bookingAdvance + irrPaid;
       const remaining = cust?.exempt ? 0 : Math.max(0, totalAmount - totalPaid);
-      return { totalAmount, totalPaid, remaining, irrCount: custIrr.length };
+      const totalMinutes = custIrr.reduce((s, i) => s + (Number(i.hours || 0) * 60) + Number(i.minutes || 0), 0);
+      const totalHours = totalMinutes / 60;
+      return { totalAmount, totalPaid, remaining, irrCount: custIrr.length, totalHours };
     }
 
     function statusBadge(status) {
@@ -1177,11 +1248,21 @@
       }
       const t = getCustomerTotals(cust.id);
       document.getElementById('customerSummaryStrip').innerHTML = `
-        <div class="summary-pill">المبلغ المقدم للزبون<strong>${Number(cust.advance || 0).toFixed(2)}</strong></div>
-        <div class="summary-pill">إجمالي المبالغ<strong>${t.totalAmount.toFixed(2)}</strong></div>
-        <div class="summary-pill">إجمالي المدفوع/المقدم<strong>${t.totalPaid.toFixed(2)}</strong></div>
-        <div class="summary-pill">المتبقي<strong>${t.remaining.toFixed(2)}</strong></div>
+        <div class="summary-pill compact actionable" id="payAmountPill" title="اضغط لتسديد مبلغ وخصمه من الجملة فوراً">تسديد مبلغ<strong>${Number(cust.advance || 0).toFixed(2)}</strong></div>
+        <div class="summary-pill compact">إجمالي المبالغ<strong>${t.totalAmount.toFixed(2)}</strong></div>
+        <div class="summary-pill compact">إجمالي المدفوع/المقدم<strong>${t.totalPaid.toFixed(2)}</strong></div>
+        <div class="summary-pill compact">المتبقي<strong>${t.remaining.toFixed(2)}</strong></div>
+        <div class="summary-pill compact">عدد الريات<strong>${t.irrCount}</strong></div>
+        <div class="summary-pill compact">عدد الساعات<strong>${t.totalHours.toFixed(2)}</strong></div>
       `;
+      const payPlotSel = document.getElementById('quickPayPlot');
+      if (payPlotSel) {
+        const custIrrOpen = state.irrigations.filter(i => i.customerId === cust.id && !i.closed);
+        const plotOpts = [...new Set([...plotsArr, ...custIrrOpen.map(r => r.plot).filter(Boolean)])];
+        payPlotSel.innerHTML = plotOpts.length
+          ? plotOpts.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('')
+          : '<option value="">عام (مقدم الزبون)</option>';
+      }
       document.getElementById('wholesaleTbody').innerHTML = `
         <tr>
           <td>${t.irrCount}</td>
@@ -1556,7 +1637,124 @@
     document.getElementById('okAuditModal').addEventListener('click', () => auditModal.classList.add('hidden'));
     document.getElementById('closeDetailBtn').addEventListener('click', () => { state.selectedCustomerId = null; saveState(); renderCustomerDetail(); });
 
+
+    function renderSupervisors() {
+      const tbody = document.getElementById('supervisorsTbody');
+      if (!tbody) return;
+      state.supervisors = Array.isArray(state.supervisors) ? state.supervisors : [];
+      if (!state.supervisors.length) {
+        tbody.innerHTML = '<tr><td colspan="5">لا يوجد مشرفون مستقلون مضافون</td></tr>';
+        return;
+      }
+      tbody.innerHTML = state.supervisors.map(s => `
+        <tr>
+          <td>${escapeHtml(s.name)}</td>
+          <td>${escapeHtml(s.phone || '-')}</td>
+          <td><strong>${escapeHtml(s.pin)}</strong></td>
+          <td>${s.active !== false ? '<span class="pill-status st-open">نشط</span>' : '<span class="pill-status st-closed">موقوف</span>'}</td>
+          <td>
+            <div class="actions-cell">
+              <button class="btn-mini" type="button" title="تعديل" data-edit-sup="${s.id}">✎</button>
+              <button class="btn-mini danger" type="button" title="حذف" data-del-sup="${s.id}">🗑</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('supervisorForm')?.addEventListener('submit', e => {
+      e.preventDefault();
+      state.supervisors = Array.isArray(state.supervisors) ? state.supervisors : [];
+      const id = document.getElementById('supId').value;
+      const name = document.getElementById('supName').value.trim();
+      const phone = document.getElementById('supPhone').value.trim();
+      const pin = document.getElementById('supPin').value.trim();
+      const active = Boolean(document.getElementById('supActive')?.checked);
+      if (!name || pin.length < 4) return;
+      if (id) {
+        const sup = state.supervisors.find(x => x.id === id);
+        if (sup) { Object.assign(sup, { name, phone, pin, active }); addAudit('تعديل مشرف مستقل', `تم تعديل المشرف ${name}`); }
+      } else {
+        state.supervisors.push({ id: 's_' + Date.now(), name, phone, pin, active });
+        addAudit('إضافة مشرف مستقل', `تمت إضافة المشرف ${name}`);
+      }
+      saveState();
+      e.target.reset();
+      document.getElementById('supId').value = '';
+      document.getElementById('supActive').checked = true;
+      renderSupervisors();
+    });
+    document.getElementById('resetSupervisorBtn')?.addEventListener('click', () => {
+      document.getElementById('supervisorForm')?.reset();
+      document.getElementById('supId').value = '';
+      if (document.getElementById('supActive')) document.getElementById('supActive').checked = true;
+    });
+
+    document.getElementById('confirmQuickPayBtn')?.addEventListener('click', () => {
+      const cust = state.customers.find(c => c.id === state.selectedCustomerId);
+      const inp = document.getElementById('quickPayAmount');
+      if (!cust || !inp) return;
+      const amount = Number(inp.value || 0);
+      if (!(amount > 0)) { alert('أدخل مبلغاً صحيحاً للتسديد.'); return; }
+      const selectedPlot = document.getElementById('quickPayPlot')?.value || '';
+      let remainingToApply = amount;
+      if (selectedPlot) {
+        const openRows = state.irrigations.filter(r => r.customerId === cust.id && r.plot === selectedPlot && !r.closed);
+        for (const r of openRows) {
+          if (remainingToApply <= 0) break;
+          const rowRem = Math.max(0, Number(r.amount || 0) - Number(r.paid || 0));
+          const applyHere = Math.min(rowRem, remainingToApply);
+          r.paid = Number(r.paid || 0) + applyHere;
+          remainingToApply -= applyHere;
+        }
+      }
+      if (remainingToApply > 0) {
+        cust.advance = Number(cust.advance || 0) + remainingToApply;
+      }
+      inp.value = '';
+      document.getElementById('quickPaymentBox')?.classList.add('hidden');
+      saveState();
+      addAudit('تسديد مبلغ', `تم تسديد ${amount.toFixed(2)} للزبون ${cust.name} وخصمه من الجملة فوراً`);
+      renderCustomers(); renderCustomerDetail(); renderBookings(); renderHomeBookings();
+    });
+    document.getElementById('cancelQuickPayBtn')?.addEventListener('click', () => {
+      const inp = document.getElementById('quickPayAmount');
+      if (inp) inp.value = '';
+      document.getElementById('quickPaymentBox')?.classList.add('hidden');
+    });
+
     document.addEventListener('click', e => {
+      const payAmountPill = e.target.closest('#payAmountPill');
+      if (payAmountPill) {
+        const box = document.getElementById('quickPaymentBox');
+        const inp = document.getElementById('quickPayAmount');
+        if (box) {
+          box.classList.toggle('hidden');
+          if (!box.classList.contains('hidden') && inp) inp.focus();
+        }
+        return;
+      }
+      const editSupBtn = e.target.closest('[data-edit-sup]');
+      if (editSupBtn) {
+        const sup = (state.supervisors || []).find(x => x.id === editSupBtn.dataset.editSup);
+        if (sup) {
+          document.getElementById('supId').value = sup.id;
+          document.getElementById('supName').value = sup.name;
+          document.getElementById('supPhone').value = sup.phone || '';
+          document.getElementById('supPin').value = sup.pin || '';
+          document.getElementById('supActive').checked = sup.active !== false;
+        }
+        return;
+      }
+      const delSupBtn = e.target.closest('[data-del-sup]');
+      if (delSupBtn) {
+        const id = delSupBtn.dataset.delSup;
+        state.supervisors = (state.supervisors || []).filter(x => x.id !== id);
+        saveState();
+        addAudit('حذف مشرف مستقل', `تم حذف المشرف (${id})`);
+        renderSupervisors();
+        return;
+      }
       const plotIconBtn = e.target.closest('#plotIconBtn');
       if (plotIconBtn) {
         const box = document.getElementById('plotQuickBox');
@@ -1792,7 +1990,7 @@
     document.getElementById('custSearchInput')?.addEventListener('input', renderCustomers);
     document.getElementById('custFilterSelect')?.addEventListener('change', renderCustomers);
     if (!state.selectedCustomerId && state.customers.length > 0) state.selectedCustomerId = state.customers[0].id;
-    renderCustomers(); renderCustomerDetail(); renderBookings(); renderHomeBookings(); renderMessages(); renderAudit();
+    renderCustomers(); renderCustomerDetail(); renderBookings(); renderHomeBookings(); renderMessages(); renderAudit(); renderSupervisors();
     setCloudStatus(false, 'وضع محلي — اضغط مزامنة الآن');
     pullCloudState();
 
@@ -1890,7 +2088,7 @@
         } else {
           banner.textContent = 'وضع الإدارة — شعب القيل ووديانها';
           document.getElementById('customerPinCard')?.classList.add('hidden');
-          renderCustomers(); renderCustomerDetail(); renderBookings(); renderHomeBookings(); renderMessages(); renderAudit();
+          renderCustomers(); renderCustomerDetail(); renderBookings(); renderHomeBookings(); renderMessages(); renderAudit(); renderSupervisors();
         }
         syncOwnerVisibility();
       }
@@ -1920,8 +2118,9 @@
         e.preventDefault();
         const storedSup = localStorage.getItem(SUP_PASS_KEY) || DEFAULT_SUP_PASS;
         const val = document.getElementById('supervisorPass').value.trim();
+        const independentSup = (state.supervisors || []).find(s => s.active !== false && String(s.pin) === val);
         const promotedCust = state.customers.find(c => c.isSupervisor && getCustomerPin(c) === val);
-        if (val === storedSup || promotedCust) {
+        if (independentSup || val === storedSup || promotedCust) {
           unlock('supervisor', promotedCust ? promotedCust.id : null);
         } else {
           document.getElementById('supLoginMsg').textContent = 'رمز المشرف غير صحيح.';
