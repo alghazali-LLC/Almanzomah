@@ -135,15 +135,27 @@
     .hidden { display: none !important; }
 
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.52);
-      display: flex; align-items: center; justify-content: center; z-index: 999; padding: 12px;
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.58);
+      display: flex; align-items: center; justify-content: center; z-index: 9999;
+      padding: 10px; overflow-y: auto; -webkit-overflow-scrolling: touch;
     }
     .modal {
       background: #fff; border-radius: 14px; border: 1px solid var(--border);
-      width: 100%; max-width: 540px; padding: 18px; box-shadow: 0 18px 40px rgba(0,0,0,0.25);
+      width: 100%; max-width: 560px; max-height: calc(100dvh - 20px);
+      display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.28); margin: auto;
     }
-    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 16px; border-bottom: 1px solid var(--border); background: #f8fbfa; flex-shrink: 0;
+    }
+    .modal > form, .modal-body {
+      padding: 14px 16px; overflow-y: auto; -webkit-overflow-scrolling: touch; flex: 1 1 auto;
+    }
+    .modal-footer {
+      display: flex; justify-content: flex-end; gap: 8px;
+      padding: 12px 16px; border-top: 1px solid var(--border); background: #f8fbfa; flex-shrink: 0;
+    }
 
     .summary-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 9px; margin-bottom: 12px; }
     .summary-pill {
@@ -461,7 +473,7 @@
             </div>
             <div>
               <label>اسم الحول</label>
-              <input type="text" id="bookingPlot" required />
+              <select id="bookingPlot" required></select>
             </div>
             <div>
               <label>قيمة الحجز</label>
@@ -573,7 +585,7 @@
         <div class="grid">
           <div>
             <label>1. اسم الحول</label>
-            <input type="text" id="irrPlot" required />
+            <select id="irrPlot" required></select>
           </div>
           <div>
             <label>2. التاريخ</label>
@@ -972,6 +984,49 @@
       return `<span class="pill-status ${cls}">${escapeHtml(s)}</span>`;
     }
 
+    function getAllPlotOptions(customerId) {
+      const set = new Set();
+      if (customerId) {
+        const cust = state.customers.find(c => c.id === customerId);
+        if (cust && Array.isArray(cust.plots)) {
+          cust.plots.map(p => String(p || '').trim()).filter(Boolean).forEach(p => set.add(p));
+        }
+      } else {
+        state.customers.forEach(c => {
+          if (Array.isArray(c.plots)) {
+            c.plots.map(p => String(p || '').trim()).filter(Boolean).forEach(p => set.add(p));
+          }
+        });
+      }
+      return [...set];
+    }
+
+    function populateBookingPlotSelect(customerId, selectedValue = '') {
+      const sel = document.getElementById('bookingPlot');
+      if (!sel) return;
+      const plots = getAllPlotOptions(customerId);
+      if (!plots.length) {
+        sel.innerHTML = '<option value="">لا توجد أحوال مضافة للزبون</option>';
+        return;
+      }
+      sel.innerHTML = plots.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+      if (selectedValue && plots.includes(selectedValue)) sel.value = selectedValue;
+      else sel.selectedIndex = 0;
+    }
+
+    function populateIrrigationPlotSelect(customerId, selectedValue = '') {
+      const sel = document.getElementById('irrPlot');
+      if (!sel) return;
+      const plots = getAllPlotOptions(customerId);
+      if (!plots.length) {
+        sel.innerHTML = '<option value="">لا توجد أحوال مضافة للزبون</option>';
+        return;
+      }
+      sel.innerHTML = plots.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+      if (selectedValue && plots.includes(selectedValue)) sel.value = selectedValue;
+      else sel.selectedIndex = 0;
+    }
+
     function renderCustomers() {
       const tbody = document.getElementById('customersTbody');
       tbody.innerHTML = '';
@@ -1014,6 +1069,8 @@
       });
       const select = document.getElementById('bookingCustomerId');
       select.innerHTML = state.customers.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+      const currentPlotVal = document.getElementById('bookingPlot')?.value || '';
+      populateBookingPlotSelect(select.value || state.selectedCustomerId, currentPlotVal);
     }
 
     function renderCustomerDetail() {
@@ -1277,7 +1334,8 @@
       e.preventDefault();
       const id = document.getElementById('bookingId').value;
       const customerId = document.getElementById('bookingCustomerId').value;
-      const plot = document.getElementById('bookingPlot').value.trim();
+      const plot = (document.getElementById('bookingPlot').value || '').trim();
+      if (!plot) { alert('يرجى إضافة حول للزبون أولاً من صفحة الزبون'); return; }
       const amount = Number(document.getElementById('bookingAmount').value || 0);
       const advance = Number(document.getElementById('bookingAdvance').value || 0);
       const date = document.getElementById('bookingDate').value;
@@ -1310,7 +1368,7 @@
     function openIrrigationModal(row = null) {
       document.getElementById('irrigationModalTitle').textContent = row ? 'تعديل رية' : 'إضافة رية';
       document.getElementById('irrId').value = row ? row.id : '';
-      document.getElementById('irrPlot').value = row ? row.plot : '';
+      populateIrrigationPlotSelect(state.selectedCustomerId, row ? row.plot : '');
       document.getElementById('irrDate').value = row ? row.date : new Date().toISOString().slice(0, 10);
       document.getElementById('irrHours').value = row ? (row.hours || 0) : 0;
       document.getElementById('irrMinutes').value = row ? (row.minutes || 0) : 0;
@@ -1332,7 +1390,8 @@
       const customerId = state.selectedCustomerId;
       if (!customerId) return;
       const id = document.getElementById('irrId').value;
-      const plot = document.getElementById('irrPlot').value.trim();
+      const plot = (document.getElementById('irrPlot').value || '').trim();
+      if (!plot) { alert('يرجى إضافة حول للزبون أولاً من صفحة الزبون'); return; }
       const date = document.getElementById('irrDate').value;
       const hours = Number(document.getElementById('irrHours').value || 0);
       const minutes = Number(document.getElementById('irrMinutes').value || 0);
@@ -1523,7 +1582,7 @@
       const editBooking = e.target.closest('[data-edit-booking]');
       if (editBooking) {
         const b = state.bookings.find(x => x.id === editBooking.dataset.editBooking);
-        if (b) { document.getElementById('bookingId').value = b.id; document.getElementById('bookingCustomerId').value = b.customerId; document.getElementById('bookingPlot').value = b.plot; document.getElementById('bookingAmount').value = b.amount; document.getElementById('bookingAdvance').value = b.advance || 0; document.getElementById('bookingDate').value = b.date || ''; }
+        if (b) { document.getElementById('bookingId').value = b.id; document.getElementById('bookingCustomerId').value = b.customerId; populateBookingPlotSelect(b.customerId, b.plot); document.getElementById('bookingAmount').value = b.amount; document.getElementById('bookingAdvance').value = b.advance || 0; document.getElementById('bookingDate').value = b.date || ''; }
         return;
       }
       const delBooking = e.target.closest('[data-del-booking]');
@@ -1592,6 +1651,21 @@
       window.print();
     });
 
+    document.getElementById('bookingCustomerId')?.addEventListener('change', e => {
+      populateBookingPlotSelect(e.target.value, '');
+    });
+    document.getElementById('bookingPlot')?.addEventListener('change', e => {
+      const customInp = document.getElementById('bookingPlotCustom');
+      if (!customInp) return;
+      if (e.target.value === '__custom__') { customInp.classList.remove('hidden'); customInp.focus(); }
+      else { customInp.classList.add('hidden'); customInp.value = ''; }
+    });
+    document.getElementById('irrPlot')?.addEventListener('change', e => {
+      const customInp = document.getElementById('irrPlotCustom');
+      if (!customInp) return;
+      if (e.target.value === '__custom__') { customInp.classList.remove('hidden'); customInp.focus(); }
+      else { customInp.classList.add('hidden'); customInp.value = ''; }
+    });
     document.getElementById('custSearchInput')?.addEventListener('input', renderCustomers);
     document.getElementById('custFilterSelect')?.addEventListener('change', renderCustomers);
     if (!state.selectedCustomerId && state.customers.length > 0) state.selectedCustomerId = state.customers[0].id;
