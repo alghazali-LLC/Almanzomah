@@ -626,10 +626,6 @@
               <option value="زرع / بن مضخة">زرع / بن مضخة</option>
               <option value="خزان شرب طاقة">خزان شرب طاقة</option>
               <option value="خزان شرب مضخة">خزان شرب مضخة</option>
-              <option value="ليل">ليل</option>
-              <option value="نهار">نهار</option>
-              <option value="طاقة">طاقة</option>
-              <option value="ديزل">ديزل</option>
             </select>
           </div>
           <div>
@@ -791,8 +787,7 @@
       ],
       audits: [
         { id: 'a1', time: '2026-12-28 06:00', action: 'إنشاء نظام', details: 'تم تهيئة النسخة 22 (Firebase) بالألوان والصفحات الكاملة.', read: false }
-      ],
-      irrigationRates: { 'ليل': 0, 'نهار': 0, 'طاقة': 0, 'ديزل': 0 },
+      ], 'نهار': 0, 'طاقة': 0, 'ديزل': 0 },
       irrigationMatrix: {
         'وادي': {
           'قات طاقة شمسية': 3000,
@@ -800,8 +795,7 @@
           'زرع / بن طاقة شمسية': 2000,
           'زرع / بن مضخة': 3000,
           'خزان شرب طاقة': 1500,
-          'خزان شرب مضخة': 2500,
-          'ليل': 0, 'نهار': 0, 'طاقة': 0, 'ديزل': 0
+          'خزان شرب مضخة': 2500
         },
         'مرتفعات': {
           'قات طاقة شمسية': 4000,
@@ -809,8 +803,7 @@
           'زرع / بن طاقة شمسية': 3000,
           'زرع / بن مضخة': 4000,
           'خزان شرب طاقة': 2000,
-          'خزان شرب مضخة': 3000,
-          'ليل': 0, 'نهار': 0, 'طاقة': 0, 'ديزل': 0
+          'خزان شرب مضخة': 3000
         }
       },
       selectedCustomerId: 'c1'
@@ -832,8 +825,7 @@
           bookings: Array.isArray(parsed.bookings) ? parsed.bookings : [],
           irrigations: Array.isArray(parsed.irrigations) ? parsed.irrigations : [],
           messages: Array.isArray(parsed.messages) ? parsed.messages : [],
-          audits: Array.isArray(parsed.audits) ? parsed.audits : [],
-          irrigationRates: Object.assign({ 'ليل': 0, 'نهار': 0, 'طاقة': 0, 'ديزل': 0 }, parsed.irrigationRates || {}),
+          audits: Array.isArray(parsed.audits) ? parsed.audits : [], 'نهار': 0, 'طاقة': 0, 'ديزل': 0 }, parsed.irrigationRates || {}),
           irrigationMatrix: mergeIrrigationMatrix(parsed.irrigationMatrix),
           selectedCustomerId: parsed.selectedCustomerId || null
         };
@@ -936,8 +928,7 @@
             bookings: Array.isArray(data.state.bookings) ? data.state.bookings : [],
             irrigations: Array.isArray(data.state.irrigations) ? data.state.irrigations : [],
             messages: Array.isArray(data.state.messages) ? data.state.messages : state.messages,
-            audits: Array.isArray(data.state.audits) ? data.state.audits : [],
-            irrigationRates: Object.assign({ 'ليل': 0, 'نهار': 0, 'طاقة': 0, 'ديزل': 0 }, data.state.irrigationRates || {}),
+            audits: Array.isArray(data.state.audits) ? data.state.audits : [], 'نهار': 0, 'طاقة': 0, 'ديزل': 0 }, data.state.irrigationRates || {}),
             irrigationMatrix: mergeIrrigationMatrix(data.state.irrigationMatrix),
             selectedCustomerId: data.state.selectedCustomerId || null
           };
@@ -1430,8 +1421,7 @@
           'زرع / بن طاقة شمسية': 2000,
           'زرع / بن مضخة': 3000,
           'خزان شرب طاقة': 1500,
-          'خزان شرب مضخة': 2500,
-          'ليل': 0, 'نهار': 0, 'طاقة': 0, 'ديزل': 0
+          'خزان شرب مضخة': 2500
         },
         'مرتفعات': {
           'قات طاقة شمسية': 4000,
@@ -1439,8 +1429,7 @@
           'زرع / بن طاقة شمسية': 3000,
           'زرع / بن مضخة': 4000,
           'خزان شرب طاقة': 2000,
-          'خزان شرب مضخة': 3000,
-          'ليل': 0, 'نهار': 0, 'طاقة': 0, 'ديزل': 0
+          'خزان شرب مضخة': 3000
         }
       };
     }
@@ -1456,8 +1445,7 @@
       const m = mergeIrrigationMatrix(state.irrigationMatrix);
       const z = (zone === 'مرتفعات') ? 'مرتفعات' : 'وادي';
       if (m[z] && m[z][type] !== undefined) return Number(m[z][type] || 0);
-      const r = state.irrigationRates || {};
-      return Number(r[type] || 0);
+      return 0;
     }
     function renderRatesMatrixInputs() {
       const tbody = document.getElementById('irrRatesMatrixTbody');
