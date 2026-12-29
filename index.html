@@ -582,6 +582,24 @@
       </div>
       <form id="irrigationForm">
         <input type="hidden" id="irrId" />
+        <div class="card owner-only" id="irrRatesCard" style="background:#f4faf7; border-color:#bce0d4; padding:10px 12px; margin-bottom:12px;">
+          <div class="detail-header" style="margin-bottom:6px;">
+            <strong style="font-size:12.5px; color:var(--primary-dark);">جدول أسعار الري حسب الموقع والنوع (وادي / مرتفعات — قابل للتعديل)</strong>
+            <button class="btn ok" type="button" id="saveIrrRatesBtn" style="padding:4px 10px; font-size:11.5px;">حفظ الأسعار</button>
+          </div>
+          <div class="table-wrap">
+            <table style="min-width:420px; font-size:11.5px;">
+              <thead>
+                <tr>
+                  <th>النوع</th>
+                  <th>وادي</th>
+                  <th>مرتفعات</th>
+                </tr>
+              </thead>
+              <tbody id="irrRatesMatrixTbody"></tbody>
+            </table>
+          </div>
+        </div>
         <div class="grid">
           <div>
             <label>1. اسم الحول</label>
@@ -602,6 +620,12 @@
           <div>
             <label>4. نوع الري</label>
             <select id="irrType">
+              <option value="قات طاقة شمسية">قات طاقة شمسية</option>
+              <option value="قات مضخة">قات مضخة</option>
+              <option value="زرع / بن طاقة شمسية">زرع / بن طاقة شمسية</option>
+              <option value="زرع / بن مضخة">زرع / بن مضخة</option>
+              <option value="خزان شرب طاقة">خزان شرب طاقة</option>
+              <option value="خزان شرب مضخة">خزان شرب مضخة</option>
               <option value="ليل">ليل</option>
               <option value="نهار">نهار</option>
               <option value="طاقة">طاقة</option>
@@ -768,6 +792,27 @@
       audits: [
         { id: 'a1', time: '2026-12-28 06:00', action: 'إنشاء نظام', details: 'تم تهيئة النسخة 22 (Firebase) بالألوان والصفحات الكاملة.', read: false }
       ],
+      irrigationRates: { 'ليل': 0, 'نهار': 0, 'طاقة': 0, 'ديزل': 0 },
+      irrigationMatrix: {
+        'وادي': {
+          'قات طاقة شمسية': 3000,
+          'قات مضخة': 3500,
+          'زرع / بن طاقة شمسية': 2000,
+          'زرع / بن مضخة': 3000,
+          'خزان شرب طاقة': 1500,
+          'خزان شرب مضخة': 2500,
+          'ليل': 0, 'نهار': 0, 'طاقة': 0, 'ديزل': 0
+        },
+        'مرتفعات': {
+          'قات طاقة شمسية': 4000,
+          'قات مضخة': 4500,
+          'زرع / بن طاقة شمسية': 3000,
+          'زرع / بن مضخة': 4000,
+          'خزان شرب طاقة': 2000,
+          'خزان شرب مضخة': 3000,
+          'ليل': 0, 'نهار': 0, 'طاقة': 0, 'ديزل': 0
+        }
+      },
       selectedCustomerId: 'c1'
     };
 
@@ -788,6 +833,8 @@
           irrigations: Array.isArray(parsed.irrigations) ? parsed.irrigations : [],
           messages: Array.isArray(parsed.messages) ? parsed.messages : [],
           audits: Array.isArray(parsed.audits) ? parsed.audits : [],
+          irrigationRates: Object.assign({ 'ليل': 0, 'نهار': 0, 'طاقة': 0, 'ديزل': 0 }, parsed.irrigationRates || {}),
+          irrigationMatrix: mergeIrrigationMatrix(parsed.irrigationMatrix),
           selectedCustomerId: parsed.selectedCustomerId || null
         };
       } catch { return cloneDefault(); }
@@ -890,6 +937,8 @@
             irrigations: Array.isArray(data.state.irrigations) ? data.state.irrigations : [],
             messages: Array.isArray(data.state.messages) ? data.state.messages : state.messages,
             audits: Array.isArray(data.state.audits) ? data.state.audits : [],
+            irrigationRates: Object.assign({ 'ليل': 0, 'نهار': 0, 'طاقة': 0, 'ديزل': 0 }, data.state.irrigationRates || {}),
+            irrigationMatrix: mergeIrrigationMatrix(data.state.irrigationMatrix),
             selectedCustomerId: data.state.selectedCustomerId || null
           };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -1365,17 +1414,94 @@
       document.getElementById(id).addEventListener('input', recalcIrrigationAmount);
     });
 
+    const IRR_RATE_TYPES = [
+      'قات طاقة شمسية',
+      'قات مضخة',
+      'زرع / بن طاقة شمسية',
+      'زرع / بن مضخة',
+      'خزان شرب طاقة',
+      'خزان شرب مضخة'
+    ];
+    function getDefaultIrrigationMatrix() {
+      return {
+        'وادي': {
+          'قات طاقة شمسية': 3000,
+          'قات مضخة': 3500,
+          'زرع / بن طاقة شمسية': 2000,
+          'زرع / بن مضخة': 3000,
+          'خزان شرب طاقة': 1500,
+          'خزان شرب مضخة': 2500,
+          'ليل': 0, 'نهار': 0, 'طاقة': 0, 'ديزل': 0
+        },
+        'مرتفعات': {
+          'قات طاقة شمسية': 4000,
+          'قات مضخة': 4500,
+          'زرع / بن طاقة شمسية': 3000,
+          'زرع / بن مضخة': 4000,
+          'خزان شرب طاقة': 2000,
+          'خزان شرب مضخة': 3000,
+          'ليل': 0, 'نهار': 0, 'طاقة': 0, 'ديزل': 0
+        }
+      };
+    }
+    function mergeIrrigationMatrix(raw) {
+      const def = getDefaultIrrigationMatrix();
+      const src = (raw && typeof raw === 'object') ? raw : {};
+      return {
+        'وادي': Object.assign({}, def['وادي'], src['وادي'] || {}),
+        'مرتفعات': Object.assign({}, def['مرتفعات'], src['مرتفعات'] || {})
+      };
+    }
+    function getRateForZoneAndType(zone, type) {
+      const m = mergeIrrigationMatrix(state.irrigationMatrix);
+      const z = (zone === 'مرتفعات') ? 'مرتفعات' : 'وادي';
+      if (m[z] && m[z][type] !== undefined) return Number(m[z][type] || 0);
+      const r = state.irrigationRates || {};
+      return Number(r[type] || 0);
+    }
+    function renderRatesMatrixInputs() {
+      const tbody = document.getElementById('irrRatesMatrixTbody');
+      if (!tbody) return;
+      const m = mergeIrrigationMatrix(state.irrigationMatrix);
+      tbody.innerHTML = IRR_RATE_TYPES.map(t => `
+        <tr>
+          <td style="text-align:right; font-weight:700;">${escapeHtml(t)}</td>
+          <td><input type="number" step="0.01" data-rate-zone="وادي" data-rate-type="${escapeHtml(t)}" value="${Number(m['وادي'][t] ?? 0)}" style="min-width:85px;" /></td>
+          <td><input type="number" step="0.01" data-rate-zone="مرتفعات" data-rate-type="${escapeHtml(t)}" value="${Number(m['مرتفعات'][t] ?? 0)}" style="min-width:85px;" /></td>
+        </tr>
+      `).join('');
+    }
+    function readRatesMatrixFromInputs() {
+      const m = mergeIrrigationMatrix(state.irrigationMatrix);
+      document.querySelectorAll('#irrRatesMatrixTbody input[data-rate-zone][data-rate-type]').forEach(inp => {
+        const z = inp.dataset.rateZone;
+        const t = inp.dataset.rateType;
+        if (m[z]) m[z][t] = Number(inp.value || 0);
+      });
+      return m;
+    }
+    function applyAutoRateFromSelection() {
+      const z = document.getElementById('irrZone')?.value || 'وادي';
+      const t = document.getElementById('irrType')?.value || 'قات طاقة شمسية';
+      const val = getRateForZoneAndType(z, t);
+      document.getElementById('irrRate').value = val;
+      recalcIrrigationAmount();
+    }
     function openIrrigationModal(row = null) {
+      state.irrigationMatrix = mergeIrrigationMatrix(state.irrigationMatrix);
+      renderRatesMatrixInputs();
       document.getElementById('irrigationModalTitle').textContent = row ? 'تعديل رية' : 'إضافة رية';
       document.getElementById('irrId').value = row ? row.id : '';
       populateIrrigationPlotSelect(state.selectedCustomerId, row ? row.plot : '');
       document.getElementById('irrDate').value = row ? row.date : new Date().toISOString().slice(0, 10);
       document.getElementById('irrHours').value = row ? (row.hours || 0) : 0;
       document.getElementById('irrMinutes').value = row ? (row.minutes || 0) : 0;
-      document.getElementById('irrType').value = row ? (row.irrigationType || 'نهار') : 'نهار';
-      document.getElementById('irrZone').value = row ? (row.zone || 'وادي') : 'وادي';
+      const chosenZone = row ? (row.zone || 'وادي') : 'وادي';
+      const chosenType = row ? (row.irrigationType || 'قات طاقة شمسية') : 'قات طاقة شمسية';
+      document.getElementById('irrZone').value = chosenZone;
+      document.getElementById('irrType').value = chosenType;
       document.getElementById('irrCrop').value = row ? (row.crop || 'زرع') : 'زرع';
-      document.getElementById('irrRate').value = row ? (row.rate || 0) : 0;
+      document.getElementById('irrRate').value = row ? (row.rate || 0) : getRateForZoneAndType(chosenZone, chosenType);
       document.getElementById('irrAmount').value = row ? row.amount : 0;
       document.getElementById('irrPaid').value = row ? row.paid : 0;
       document.getElementById('irrCycle').value = row ? (row.cycle || 1) : 1;
@@ -1385,6 +1511,15 @@
     document.getElementById('closeIrrigationModal').addEventListener('click', () => irrModal.classList.add('hidden'));
     document.getElementById('cancelIrrigationModal').addEventListener('click', () => irrModal.classList.add('hidden'));
 
+    document.getElementById('irrType')?.addEventListener('change', applyAutoRateFromSelection);
+    document.getElementById('irrZone')?.addEventListener('change', applyAutoRateFromSelection);
+    document.getElementById('saveIrrRatesBtn')?.addEventListener('click', () => {
+      state.irrigationMatrix = readRatesMatrixFromInputs();
+      applyAutoRateFromSelection();
+      saveState();
+      addAudit('تحديث جدول أسعار الري', 'تم حفظ أسعار الوادي والمرتفعات لجميع أنواع الري.');
+      alert('تم حفظ جدول الأسعار وسيتم تطبيقه تلقائياً حسب الموقع والنوع.');
+    });
     document.getElementById('irrigationForm').addEventListener('submit', e => {
       e.preventDefault();
       const customerId = state.selectedCustomerId;
