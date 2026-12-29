@@ -227,27 +227,43 @@
       .no-print, #loginGate { display: none !important; }
       .container { max-width: 100%; margin: 0; padding: 0; }
       .card { border: 1px solid #999; box-shadow: none; }
-      body.printing-customer-statement .topbar,
-      body.printing-customer-statement .sync-bar,
-      body.printing-customer-statement #customerFormCard,
-      body.printing-customer-statement #customersListCard,
-      body.printing-customer-statement #homeBookingsCard,
-      body.printing-customer-statement #plotsManagerCard,
-      body.printing-customer-statement #customerPinCard,
-      body.printing-customer-statement #quickPaymentBox,
-      body.printing-customer-statement #tab-bookings,
-      body.printing-customer-statement #tab-messages,
-      body.printing-customer-statement #tab-audit,
-      body.printing-customer-statement .detail-actions,
-      body.printing-customer-statement #addIrrigationRowBtn,
-      body.printing-customer-statement #closeDetailBtn { display: none !important; }
-      body.printing-customer-statement #tab-customers { display: block !important; }
+      body.printing-customer-statement > .container > :not(#tab-customers),
+      body.printing-customer-statement #tab-customers > :not(#customerDetailCard),
+      body.printing-customer-statement #customerDetailCard .detail-actions,
+      body.printing-customer-statement #customerDetailCard #quickPaymentBox,
+      body.printing-customer-statement #customerDetailCard #plotsManagerCard,
+      body.printing-customer-statement #customerDetailCard #customerPinCard,
+      body.printing-customer-statement #customerDetailCard #addIrrigationRowBtn,
+      body.printing-customer-statement #customerDetailCard #closeDetailBtn,
+      body.printing-customer-statement #customerDetailCard .owner-only { display: none !important; }
+      body.printing-customer-statement {
+        background: #fff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      body.printing-customer-statement .container {
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      body.printing-customer-statement #tab-customers {
+        display: block !important;
+      }
       body.printing-customer-statement #customerDetailCard {
         display: block !important;
         border: none !important;
         box-shadow: none !important;
         padding: 0 !important;
         margin: 0 !important;
+      }
+      body.printing-customer-statement .table-wrap {
+        overflow: visible !important;
+        border: 1px solid #999 !important;
+      }
+      body.printing-customer-statement table {
+        min-width: 0 !important;
+        width: 100% !important;
       }
     }
   </style>
