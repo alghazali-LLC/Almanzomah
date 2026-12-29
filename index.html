@@ -787,7 +787,7 @@
       ],
       audits: [
         { id: 'a1', time: '2026-12-28 06:00', action: 'إنشاء نظام', details: 'تم تهيئة النسخة 22 (Firebase) بالألوان والصفحات الكاملة.', read: false }
-      ], 'نهار': 0, 'طاقة': 0, 'ديزل': 0 },
+      ],
       irrigationMatrix: {
         'وادي': {
           'قات طاقة شمسية': 3000,
@@ -825,7 +825,7 @@
           bookings: Array.isArray(parsed.bookings) ? parsed.bookings : [],
           irrigations: Array.isArray(parsed.irrigations) ? parsed.irrigations : [],
           messages: Array.isArray(parsed.messages) ? parsed.messages : [],
-          audits: Array.isArray(parsed.audits) ? parsed.audits : [], 'نهار': 0, 'طاقة': 0, 'ديزل': 0 }, parsed.irrigationRates || {}),
+          audits: Array.isArray(parsed.audits) ? parsed.audits : [],
           irrigationMatrix: mergeIrrigationMatrix(parsed.irrigationMatrix),
           selectedCustomerId: parsed.selectedCustomerId || null
         };
@@ -928,7 +928,7 @@
             bookings: Array.isArray(data.state.bookings) ? data.state.bookings : [],
             irrigations: Array.isArray(data.state.irrigations) ? data.state.irrigations : [],
             messages: Array.isArray(data.state.messages) ? data.state.messages : state.messages,
-            audits: Array.isArray(data.state.audits) ? data.state.audits : [], 'نهار': 0, 'طاقة': 0, 'ديزل': 0 }, data.state.irrigationRates || {}),
+            audits: Array.isArray(data.state.audits) ? data.state.audits : [],
             irrigationMatrix: mergeIrrigationMatrix(data.state.irrigationMatrix),
             selectedCustomerId: data.state.selectedCustomerId || null
           };
