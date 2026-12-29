@@ -337,141 +337,106 @@
       display: none !important;
     }
 
+    
+  
     @media print {
-      @page {
-        size: A4 portrait;
-        margin: 10mm;
-      }
-      body { background: #fff; }
-      .topbar, #customerForm, #addIrrigationRowBtn, #closeDetailBtn, .actions-cell,
-      th:nth-child(12), td:nth-child(12), th:nth-child(13), td:nth-child(13),
-      .no-print, #loginGate { display: none !important; }
-      .container { max-width: 100%; margin: 0; padding: 0; }
-      .card { border: 1px solid #999; box-shadow: none; }
-
-      body.printing-customer-statement {
-        background: #fff !important;
+      @page { size: A4 portrait; margin: 10mm; }
+      html, body {
+        width: 100% !important;
         margin: 0 !important;
         padding: 0 !important;
+        background: #fff !important;
+        direction: rtl !important;
       }
-      body.printing-customer-statement > .container,
-      body.printing-customer-statement > .modal-backdrop,
-      body.printing-customer-statement > #loginGate,
-      body.printing-customer-statement > script {
+      body > *:not(#printStatementLayer) {
         display: none !important;
       }
-      .page-focus-strip, .topbar, .nav-tabs, .sync-bar, .modal-backdrop {
-        position: static !important;
-        display: none !important;
-      }
-      .table-wrap {
-        overflow: visible !important;
-        border: none !important;
-      }
-      table {
-        min-width: 0 !important;
-        width: 100% !important;
-        table-layout: fixed !important;
-      }
-      th, td {
-        white-space: normal !important;
-        word-break: break-word !important;
-      }
-      body.printing-customer-statement #printStatementLayer,
-      body.printing-customer-statement #printStatementLayer.hidden {
+      #printStatementLayer,
+      #printStatementLayer.hidden {
         display: block !important;
         visibility: visible !important;
         position: static !important;
         width: 100% !important;
-        min-height: auto !important;
+        max-width: 100% !important;
         margin: 0 !important;
         padding: 0 !important;
+        background: #fff !important;
         color: #0f2922 !important;
         font-size: 11px !important;
-        background: #fff !important;
+        line-height: 1.45 !important;
       }
-      .stmt-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        border-bottom: 2px solid #0f766e;
-        padding-bottom: 10px;
-        margin-bottom: 14px;
-        gap: 12px;
+      #printStatementLayer .stmt-header {
+        display: flex !important;
+        justify-content: space-between !important;
+        align-items: flex-start !important;
+        border-bottom: 2px solid #0f766e !important;
+        padding-bottom: 8px !important;
+        margin-bottom: 10px !important;
+        gap: 10px !important;
       }
-      .stmt-header h1 {
-        margin: 0 0 4px;
-        font-size: 18px;
-        color: #0f766e;
+      #printStatementLayer .stmt-header h1 {
+        margin: 0 0 4px !important;
+        font-size: 16px !important;
+        color: #0f766e !important;
       }
-      .stmt-meta {
-        font-size: 12px;
-        color: #334155;
-        line-height: 1.7;
+      #printStatementLayer .stmt-grid {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+        margin-bottom: 10px !important;
       }
-      .stmt-grid {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 8px;
-        margin-bottom: 14px;
+      #printStatementLayer .stmt-box {
+        border: 1px solid #94a3b8 !important;
+        border-radius: 6px !important;
+        padding: 6px 8px !important;
+        background: #f8fafc !important;
+        break-inside: avoid !important;
       }
-      .stmt-box {
-        border: 1px solid #cbd5e1;
-        border-radius: 8px;
-        padding: 8px 10px;
-        background: #f8fafc;
-        break-inside: avoid;
+      #printStatementLayer .stmt-section-title {
+        margin: 10px 0 4px !important;
+        font-size: 13px !important;
+        font-weight: 800 !important;
+        color: #115e59 !important;
+        border-right: 4px solid #0f766e !important;
+        padding-right: 8px !important;
+        break-after: avoid !important;
       }
-      .stmt-box span {
-        display: block;
-        font-size: 11px;
-        color: #475569;
+      #printStatementLayer table,
+      #printStatementLayer .stmt-table {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        border-collapse: collapse !important;
+        table-layout: fixed !important;
+        font-size: 9.5px !important;
+        margin-bottom: 10px !important;
       }
-      .stmt-box strong {
-        font-size: 14px;
-        color: #0f2922;
+      #printStatementLayer tr { break-inside: avoid !important; }
+      #printStatementLayer th,
+      #printStatementLayer td {
+        border: 1px solid #94a3b8 !important;
+        padding: 4px 3px !important;
+        text-align: center !important;
+        white-space: normal !important;
+        overflow-wrap: anywhere !important;
+        word-break: break-word !important;
       }
-      .stmt-section-title {
-        margin: 14px 0 6px;
-        font-size: 14px;
-        font-weight: 800;
-        color: #115e59;
-        border-right: 4px solid #0f766e;
-        padding-right: 8px;
-        break-after: avoid;
+      #printStatementLayer th {
+        background: #dff0ea !important;
+        color: #0f2922 !important;
+        font-weight: 800 !important;
       }
-      .stmt-table {
-        width: 100%;
-        border-collapse: collapse;
-        margin-bottom: 12px;
-        font-size: 10.5px;
-      }
-      .stmt-table tr {
-        break-inside: avoid;
-      }
-      .stmt-table th, .stmt-table td {
-        border: 1px solid #94a3b8;
-        padding: 5px 5px;
-        text-align: center;
-        white-space: normal;
-        word-break: break-word;
-      }
-      .stmt-table th {
-        background: #dff0ea;
-        color: #0f2922;
-      }
-      .stmt-footer {
-        margin-top: 14px;
-        padding-top: 8px;
-        border-top: 1px dashed #94a3b8;
-        font-size: 11px;
-        color: #475569;
-        display: flex;
-        justify-content: space-between;
-        break-inside: avoid;
+      #printStatementLayer .stmt-footer {
+        margin-top: 10px !important;
+        padding-top: 6px !important;
+        border-top: 1px dashed #94a3b8 !important;
+        font-size: 10px !important;
+        color: #475569 !important;
+        display: flex !important;
+        justify-content: space-between !important;
       }
     }
-  </style>
+</style>
 
     <script id="shabAlqeelVillageData" type="application/json">{"village": "شعب القيل", "clan": "بني الغزالي", "related_areas": ["وادي اللحاء", "اسمر قرب عدسان", "شعبة الوقيط", "النادرة", "الرضائي"], "water_source": {"well_location": "اسمر قرب عدسان", "well_depth_m": 40, "pipeline_length_m": "600-750", "pipe_size": "3 إنش حديد", "cable": "70mm² ألمنيوم", "elevation_gain_m": "30-40"}, "plots_ahwal": [{"id": "k1", "name": "حول شعب القيل الرئيسي", "zone": "مرتفعات", "crop": "بن", "status": "نشط", "notes": "إحياء القرية وزراعة البن"}, {"id": "k2", "name": "حول وادي اللحاء", "zone": "وادي", "crop": "بن", "status": "نشط", "notes": "مرتبطة بالامتداد الوادي"}, {"id": "k3", "name": "حول شعبة الوقيط", "zone": "وادي", "crop": "زرع", "status": "قيد التوثيق", "notes": "مجرى/شعبة محلية"}, {"id": "k4", "name": "حول النقيل والمستوى", "zone": "مرتفعات", "crop": "زرع", "status": "تخطيط", "notes": "تحويل مسار النقيل عبر أراضٍ مستوية"}]}</script>
   </head>
@@ -2604,18 +2569,24 @@
       const layer = document.getElementById('printStatementLayer');
       if (layer) {
         isPrintingStatement = true;
-        layer.innerHTML = buildCustomerPrintHtml(cust);
+        layer.innerHTML =
+          '<div class="no-print" style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:10px;padding:8px;background:#f0fdf4;border:1px solid #86efac;border-radius:8px;">' +
+          '<button type="button" class="btn primary" id="layerPrintAgainBtn">طباعة / حفظ PDF</button>' +
+          '<button type="button" class="btn danger" id="layerCloseBtn">إغلاق الكشف</button>' +
+          '</div>' +
+          buildCustomerPrintHtml(cust);
         layer.classList.remove('hidden');
         layer.removeAttribute('aria-hidden');
         document.body.classList.add('printing-customer-statement');
+        const pBtn = document.getElementById('layerPrintAgainBtn');
+        const cBtn = document.getElementById('layerCloseBtn');
+        if (pBtn) pBtn.onclick = () => { try { window.focus(); window.print(); } catch (e) {} };
+        if (cBtn) cBtn.onclick = () => { isPrintingStatement = false; cleanupCustomerPrintMode(); };
         requestAnimationFrame(() => {
           setTimeout(() => {
             try { window.focus(); window.print(); } catch (e) {}
-            setTimeout(() => {
-              isPrintingStatement = false;
-              cleanupCustomerPrintMode();
-            }, 1200);
-          }, 120);
+            setTimeout(() => { isPrintingStatement = false; }, 1500);
+          }, 160);
         });
         return;
       }
