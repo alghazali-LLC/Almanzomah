@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>منظومة محمد ناجي الغزالي — النسخة 23 Pro (Firebase)</title>
+  <title>منظومة محمد ناجي الغزالي — النسخة 26 (صفحات معزولة — بروفيشنال)</title>
   <style>
     :root {
       --bg: #eef4f1;
@@ -267,6 +267,76 @@
       font-weight: 700;
     }
 
+
+    .page-focus-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #f4faf7;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+    }
+    .page-focus-label {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .icon-dock {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .icon-launch-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .icon-launch-btn:hover {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary-dark);
+      transform: translateY(-1px);
+    }
+    .icon-launch-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+    
+    .page-focus-strip {
+      position: sticky;
+      top: 8px;
+      z-index: 90;
+      backdrop-filter: blur(8px);
+      background: rgba(244, 250, 247, 0.94);
+      box-shadow: 0 6px 18px rgba(9, 78, 73, 0.08);
+    }
+    .pin-mask {
+      font-family: monospace;
+      letter-spacing: 1px;
+    }
+
+    .page-sub-hidden {
+      display: none !important;
+    }
+
     @media print {
       @page {
         size: A4 portrait;
@@ -397,7 +467,7 @@
           </svg>
         </div>
         <div>
-          <h1>منظومة محمد ناجي الغزالي (v23 Pro — Firebase)</h1>
+          <h1>منظومة محمد ناجي الغزالي (v26 — صفحات معزولة بروفيشنال)</h1>
           <div class="sub" id="roleBanner">وضع الإدارة — شعب القيل ووديانها</div>
         </div>
       </div>
@@ -416,7 +486,23 @@
       <span id="cloudStatusText">السحابة: جاري الفحص...</span>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
         <button class="btn" type="button" id="syncNowBtn">مزامنة الآن</button>
+        <button class="btn" type="button" id="exportJsonBtn" title="تصدير نسخة احتياطية JSON">⬇ تصدير JSON</button>
+        <button class="btn" type="button" id="importJsonBtn" title="استيراد نسخة احتياطية JSON">⬆ استيراد JSON</button>
+        <input type="file" id="importJsonInput" accept="application/json,.json" class="hidden" />
         <button class="btn" type="button" id="openCloudConfigBtn">إعداد السحابة</button>
+      </div>
+    </div>
+
+    <div class="page-focus-strip no-print" id="pageFocusStrip">
+      <div class="page-focus-label" id="activePageTitle">الصفحة النشطة: سجل الزبون (مخصصة لشيء واحد)</div>
+      <div class="icon-dock" id="iconDock">
+        <button class="icon-launch-btn active" type="button" data-page="customers" title="سجل الزبون">👤 الزبائن</button>
+        <button class="icon-launch-btn owner-only" type="button" data-page="customer-form" title="إضافة أو تعديل زبون">➕ إضافة زبون</button>
+        <button class="icon-launch-btn" type="button" data-page="customer-detail" title="ملف تفاصيل الزبون والري">📄 ملف الزبون</button>
+        <button class="icon-launch-btn supervisor-access" type="button" data-page="bookings" title="الحجوزات">📅 الحجز</button>
+        <button class="icon-launch-btn supervisor-access" type="button" data-page="messages" title="المراسلات">💬 المراسلات</button>
+        <button class="icon-launch-btn owner-only" type="button" data-page="supervisors" title="المشرفون">🛡 المشرفون</button>
+        <button class="icon-launch-btn owner-only" type="button" data-page="audit" title="سجل المراجعة والأمان">📋 المراجعة</button>
       </div>
     </div>
 
@@ -519,6 +605,7 @@
           <div class="detail-actions no-print">
             <button class="btn ok" id="whatsappStatementBtn" type="button">إرسال واتساب</button>
             <button class="btn accent" id="exportPdfBtn" type="button">تصدير PDF</button>
+            <button class="btn" id="backToIconsBtn" type="button" title="العودة إلى شريط الأيقونات">↩ رجوع للأيقونات</button>
             <button class="btn owner-only" id="closeDetailBtn" type="button">إغلاق الملف</button>
           </div>
         </div>
@@ -1006,7 +1093,7 @@
         { id: 'm1', sender: 'المالك', recipient: 'الجميع', text: 'مرحباً بكم في منظومة محمد ناجي الغزالي.', time: '2026-12-28 06:00' }
       ],
       audits: [
-        { id: 'a1', time: '2026-12-28 06:00', action: 'إنشاء نظام', details: 'تم تهيئة النسخة 23 Pro (Firebase) بالألوان والصفحات الكاملة.', read: false }
+        { id: 'a1', time: '2026-12-28 06:00', action: 'إنشاء نظام', details: 'تم تهيئة النسخة 26 (صفحات معزولة — بروفيشنال) بالألوان والصفحات الكاملة.', read: false }
       ],
       irrigationMatrix: {
         'وادي': {
@@ -1320,7 +1407,10 @@
           <td>${t.totalAmount.toFixed(2)}</td>
           <td>${t.remaining.toFixed(2)}</td>
           <td>${roleBadge}${exemptBadge}</td>
-          <td><strong>${escapeHtml(getCustomerPin(c))}</strong></td>
+          <td>
+            <span class="pin-mask" data-pin-val="${escapeHtml(getCustomerPin(c))}">••••</span>
+            <button class="btn-mini" type="button" data-toggle-pin-view title="إظهار/إخفاء الرمز" style="min-width:24px; height:22px; padding:0 4px;">👁</button>
+          </td>
           <td>
             <div class="actions-cell">
               <button class="btn-mini" type="button" title="فتح الملف" data-open-customer="${c.id}">👁</button>
@@ -1806,7 +1896,10 @@
         <tr>
           <td>${escapeHtml(s.name)}</td>
           <td>${escapeHtml(s.phone || '-')}</td>
-          <td><strong>${escapeHtml(s.pin)}</strong></td>
+          <td>
+            <span class="pin-mask" data-pin-val="${escapeHtml(s.pin)}">••••</span>
+            <button class="btn-mini" type="button" data-toggle-pin-view title="إظهار/إخفاء الرمز" style="min-width:24px; height:22px; padding:0 4px;">👁</button>
+          </td>
           <td>${s.active !== false ? '<span class="pill-status st-open">نشط</span>' : '<span class="pill-status st-closed">موقوف</span>'}</td>
           <td>
             <div class="actions-cell">
@@ -2600,5 +2693,220 @@
     })();
   </script>
   <div id="printStatementLayer" class="hidden" aria-hidden="true"></div>
+
+  <script>
+    (function () {
+      const PAGE_META = {
+        'customers': 'الصفحة النشطة: قائمة الزبائن (عرض مستقل)',
+        'customer-form': 'الصفحة النشطة: إضافة / تعديل زبون',
+        'customer-detail': 'الصفحة النشطة: ملف الزبون والري والسيكل',
+        'bookings': 'الصفحة النشطة: الحجوزات',
+        'messages': 'الصفحة النشطة: المراسلات',
+        'supervisors': 'الصفحة النشطة: إدارة المشرفين',
+        'audit': 'الصفحة النشطة: سجل مراجعة المالك والأمان'
+      };
+
+      function activateIsolatedPage(pageKey) {
+        const isCustomerRole = (typeof currentRole !== 'undefined' && currentRole === 'customer');
+        if (isCustomerRole) {
+          pageKey = 'customer-detail';
+        }
+        const isOwner = (typeof currentRole !== 'undefined' && currentRole === 'owner');
+        if (!isOwner && (pageKey === 'customer-form' || pageKey === 'supervisors' || pageKey === 'audit')) {
+          pageKey = 'bookings';
+        }
+
+        // Hide all main tabs first
+        ['customers', 'bookings', 'messages', 'audit'].forEach(t => {
+          const sec = document.getElementById('tab-' + t);
+          if (sec) sec.classList.toggle('hidden', t !== (pageKey.startsWith('customer') ? 'customers' : pageKey));
+        });
+
+        // Inside tab-customers, strictly isolate ONE thing at a time
+        const custFormCard = document.getElementById('customerFormCard');
+        const custListCard = document.getElementById('customersListCard');
+        const homeBookingsCard = document.getElementById('homeBookingsCard');
+        const custDetailCard = document.getElementById('customerDetailCard');
+
+        [custFormCard, custListCard, homeBookingsCard, custDetailCard].forEach(el => {
+          if (el) el.classList.add('page-sub-hidden');
+        });
+
+        if (pageKey === 'customers') {
+          if (custListCard) custListCard.classList.remove('page-sub-hidden');
+        } else if (pageKey === 'customer-form') {
+          if (custFormCard) custFormCard.classList.remove('page-sub-hidden');
+        } else if (pageKey === 'customer-detail') {
+          if (custDetailCard) {
+            custDetailCard.classList.remove('page-sub-hidden');
+            custDetailCard.classList.remove('hidden');
+          }
+          if (typeof renderCustomerDetail === 'function') renderCustomerDetail();
+        }
+
+        // Inside tab-audit, strictly isolate supervisors vs audit/security
+        const auditSection = document.getElementById('tab-audit');
+        if (auditSection && pageKey === 'supervisors') {
+          const cards = auditSection.querySelectorAll(':scope > .card');
+          cards.forEach((card, idx) => {
+            card.classList.toggle('page-sub-hidden', idx !== 1);
+          });
+        } else if (auditSection && pageKey === 'audit') {
+          const cards = auditSection.querySelectorAll(':scope > .card');
+          cards.forEach((card, idx) => {
+            card.classList.toggle('page-sub-hidden', idx === 1);
+          });
+        }
+
+        // Update dock active state & title
+        document.querySelectorAll('#iconDock .icon-launch-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.page === pageKey);
+        });
+        const titleEl = document.getElementById('activePageTitle');
+        if (titleEl) {
+          titleEl.textContent = PAGE_META[pageKey] || 'الصفحة النشطة';
+        }
+      }
+
+      document.getElementById('iconDock')?.addEventListener('click', e => {
+        const btn = e.target.closest('.icon-launch-btn[data-page]');
+        if (!btn) return;
+        activateIsolatedPage(btn.dataset.page);
+      });
+
+      // Keep top nav tabs synced with isolated mode
+      document.querySelectorAll('.nav-tabs .tab-btn[data-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tab = btn.dataset.tab;
+          setTimeout(() => activateIsolatedPage(tab), 0);
+        });
+      });
+
+      // Open customer icon jumps directly to isolated customer-detail page
+      document.addEventListener('click', e => {
+        if (e.target.closest('[data-open-customer]')) {
+          setTimeout(() => activateIsolatedPage('customer-detail'), 20);
+        }
+      });
+
+
+      document.getElementById('backToIconsBtn')?.addEventListener('click', () => {
+        const isCustomerRole = (typeof currentRole !== 'undefined' && currentRole === 'customer');
+        if (!isCustomerRole) {
+          activateIsolatedPage('customers');
+        }
+        const dock = document.getElementById('pageFocusStrip') || document.getElementById('iconDock');
+        if (dock) {
+          dock.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      });
+
+
+      // v26: PIN reveal/hide toggle
+      document.addEventListener('click', e => {
+        const btn = e.target.closest('[data-toggle-pin-view]');
+        if (!btn) return;
+        const span = btn.parentElement?.querySelector('.pin-mask');
+        if (!span) return;
+        const isMasked = span.textContent === '••••';
+        span.textContent = isMasked ? (span.dataset.pinVal || '••••') : '••••';
+      });
+
+      // v26: JSON Backup Export / Import
+      document.getElementById('exportJsonBtn')?.addEventListener('click', () => {
+        const bundle = {
+          version: 'v26',
+          exportedAt: new Date().toISOString(),
+          room: localStorage.getItem('almanzoomah_cloud_room_v23') || 'alghazali-main',
+          state,
+          pins: typeof loadCustomerPasses === 'function' ? loadCustomerPasses() : {}
+        };
+        const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `manzoomah-v26-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        if (typeof addAudit === 'function') addAudit('تصدير نسخة احتياطية', 'تم تصدير ملف JSON للنظام والرموز.');
+      });
+
+      const importInp = document.getElementById('importJsonInput');
+      document.getElementById('importJsonBtn')?.addEventListener('click', () => importInp?.click());
+      importInp?.addEventListener('change', async e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          const incomingState = parsed.state || parsed;
+          if (!incomingState || !Array.isArray(incomingState.customers)) {
+            alert('ملف النسخة الاحتياطية غير صالح.');
+            return;
+          }
+          if (!confirm('سيتم استبدال البيانات الحالية بمحتوى النسخة الاحتياطية. هل تريد المتابعة؟')) return;
+          state = {
+            customers: incomingState.customers,
+            bookings: Array.isArray(incomingState.bookings) ? incomingState.bookings : [],
+            irrigations: Array.isArray(incomingState.irrigations) ? incomingState.irrigations : [],
+            messages: Array.isArray(incomingState.messages) ? incomingState.messages : [],
+            audits: Array.isArray(incomingState.audits) ? incomingState.audits : [],
+            irrigationMatrix: typeof mergeIrrigationMatrix === 'function' ? mergeIrrigationMatrix(incomingState.irrigationMatrix) : (incomingState.irrigationMatrix || {}),
+            selectedCustomerId: incomingState.selectedCustomerId || (incomingState.customers[0]?.id ?? null),
+            supervisors: Array.isArray(incomingState.supervisors) ? incomingState.supervisors : []
+          };
+          if (parsed.pins && typeof parsed.pins === 'object' && typeof saveCustomerPasses === 'function') {
+            saveCustomerPasses(parsed.pins);
+          }
+          saveState();
+          if (typeof addAudit === 'function') addAudit('استيراد نسخة احتياطية', `تم استيراد ${file.name}`);
+          renderCustomers(); renderCustomerDetail(); renderBookings(); renderHomeBookings(); renderMessages(); renderAudit(); renderSupervisors();
+          alert('تم استيراد النسخة الاحتياطية بنجاح.');
+        } catch {
+          alert('تعذر قراءة ملف JSON.');
+        } finally {
+          e.target.value = '';
+        }
+      });
+
+      // v26: Dirty-form guard when switching isolated pages
+      function hasUnsavedFormDraft() {
+        const custName = document.getElementById('custName')?.value.trim();
+        const bookAmt = document.getElementById('bookingAmount')?.value.trim();
+        const msgTxt = document.getElementById('msgText')?.value.trim();
+        return Boolean(custName || bookAmt || msgTxt);
+      }
+      const dockEl = document.getElementById('iconDock');
+      if (dockEl) {
+        dockEl.addEventListener('click', e => {
+          const btn = e.target.closest('.icon-launch-btn[data-page]');
+          if (!btn) return;
+          if (hasUnsavedFormDraft() && !confirm('يوجد نص غير محفوظ في أحد النماذج. هل تريد الانتقال رغم ذلك؟')) {
+            e.stopImmediatePropagation();
+          }
+        }, true);
+      }
+
+      // v26: Pending sync badge indicator
+      function refreshPendingSyncBadge() {
+        const pending = localStorage.getItem('almanzoomah_pending_sync_v23') === '1';
+        const bar = document.getElementById('cloudSyncBar');
+        const txt = document.getElementById('cloudStatusText');
+        if (!bar || !txt) return;
+        bar.classList.toggle('pending', pending && !bar.classList.contains('offline'));
+        if (pending && !txt.textContent.includes('(بانتظار الرفع)')) {
+          txt.textContent += ' (بانتظار الرفع)';
+        }
+      }
+      setInterval(refreshPendingSyncBadge, 2500);
+
+      // Initial isolated state after load
+      setTimeout(() => {
+        const isCustomerRole = (typeof currentRole !== 'undefined' && currentRole === 'customer');
+        activateIsolatedPage(isCustomerRole ? 'customer-detail' : 'customers');
+      }, 120);
+    })();
+  </script>
+
 </body>
 </html>
