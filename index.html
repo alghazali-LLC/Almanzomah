@@ -2445,6 +2445,82 @@
       `;
     }
 
+    function buildStandalonePrintDocumentHtml(cust) {
+      const bodyHtml = buildCustomerPrintHtml(cust);
+      return `<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>كشف حساب - ${escapeHtml(cust.name)}</title>
+  <style>
+    @page { size: A4 portrait; margin: 10mm; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      color: #0f2922;
+      background: #fff;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .stmt-header {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      border-bottom: 2px solid #0f766e; padding-bottom: 10px; margin-bottom: 14px; gap: 12px;
+    }
+    .stmt-header h1 { margin: 0 0 4px; font-size: 18px; color: #0f766e; }
+    .stmt-meta { font-size: 12px; color: #334155; line-height: 1.7; }
+    .stmt-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+    .stmt-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; background: #f8fafc; break-inside: avoid; }
+    .stmt-box span { display: block; font-size: 11px; color: #475569; }
+    .stmt-box strong { font-size: 14px; color: #0f2922; }
+    .stmt-carried-banner {
+      background: #fffbeb; border: 1px solid #f59e0b; border-radius: 8px;
+      padding: 8px 12px; margin-bottom: 12px; font-size: 11.5px; color: #78350f; font-weight: 700;
+    }
+    .stmt-section-title {
+      margin: 14px 0 6px; font-size: 14px; font-weight: 800; color: #115e59;
+      border-right: 4px solid #0f766e; padding-right: 8px; break-after: avoid;
+    }
+    .stmt-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 10.5px; }
+    .stmt-table tr { break-inside: avoid; }
+    .stmt-table th, .stmt-table td {
+      border: 1px solid #94a3b8; padding: 5px; text-align: center;
+      white-space: normal; word-break: break-word;
+    }
+    .stmt-table th { background: #dff0ea; color: #0f2922; }
+    .stmt-footer {
+      margin-top: 14px; padding-top: 8px; border-top: 1px dashed #94a3b8;
+      font-size: 11px; color: #475569; display: flex; justify-content: space-between; break-inside: avoid;
+    }
+    .print-bar { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 12px; }
+    .print-bar button { padding: 6px 12px; border-radius: 6px; border: 1px solid #0f766e; background: #0f766e; color: #fff; cursor: pointer; font-weight: 700; }
+    @media print {
+      body { padding: 0; }
+      .print-bar { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-bar">
+    <button type="button" onclick="window.print()">طباعة / حفظ PDF</button>
+    <button type="button" onclick="window.close()">إغلاق</button>
+  </div>
+  ${bodyHtml}
+  <script>
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        window.print();
+      }, 250);
+    });
+    window.addEventListener('afterprint', function () {
+      setTimeout(function () { window.close(); }, 300);
+    });
+  <\/script>
+</body>
+</html>`;
+    }
     function cleanupCustomerPrintMode() {
       const layer = document.getElementById('printStatementLayer');
       document.body.classList.remove('printing-customer-statement');
@@ -2474,16 +2550,8 @@
         } catch {}
       }
       const cust = state.customers.find(c => c.id === targetId);
-      const layer = document.getElementById('printStatementLayer');
-      if (!cust || !layer) return;
+      if (!cust) return;
 
-      isPrintingStatement = true;
-      layer.innerHTML = buildCustomerPrintHtml(cust);
-      layer.classList.remove('hidden');
-      layer.setAttribute('aria-hidden', 'false');
-      document.body.classList.add('printing-customer-statement');
-
-      // أوقف المزامنة الدورية أثناء الطباعة لتفادي إعادة الرسم أو إظهار خطأ (400)
       if (typeof cloudPushTimer !== 'undefined' && cloudPushTimer) {
         clearTimeout(cloudPushTimer);
         cloudPushTimer = null;
@@ -2502,23 +2570,14 @@
         renderAudit();
       }
 
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          window.print();
-          setTimeout(() => {
-            isPrintingStatement = false;
-            cleanupCustomerPrintMode();
-            if (typeof activateIsolatedPage === 'function') {
-              const isCustomerRole = (typeof currentRole !== 'undefined' && currentRole === 'customer');
-              activateIsolatedPage(isCustomerRole ? 'customer-detail' : 'customer-detail');
-            }
-            renderCustomers();
-            renderCustomerDetail();
-            renderBookings();
-            renderHomeBookings();
-          }, 1500);
-        });
-      });
+      const printWin = window.open('', '_blank', 'width=900,height=700');
+      if (!printWin) {
+        alert('تم حظر النافذة المنبثقة من المتصفح. اسمح بالنوافذ المنبثقة لهذا الموقع ثم أعد المحاولة.');
+        return;
+      }
+      printWin.document.open();
+      printWin.document.write(buildStandalonePrintDocumentHtml(cust));
+      printWin.document.close();
     });
 
     document.getElementById('bookingCustomerId')?.addEventListener('change', e => {
