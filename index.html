@@ -386,6 +386,9 @@
         <div class="actions" style="margin-top:12px;">
           <button id="saveCloudBtn" type="button" class="btn-primary">حفظ الإعدادات وتفعيل الربط</button>
           <button id="pushCloudBtn" type="button" class="btn-secondary">دفع البيانات للسحابة</button>
+          <button id="exportBackupBtn" type="button" class="btn-secondary">⬇ تصدير JSON</button>
+          <button id="importBackupBtn" type="button" class="btn-secondary">⬆ استيراد JSON</button>
+          <input id="importBackupFile" type="file" accept="application/json,.json" class="hidden" />
         </div>
         <div id="cloudMsg" class="msg"></div>
         <pre id="cloudLog"></pre>
@@ -453,6 +456,7 @@
       </div>
       <div class="row-actions" style="margin-bottom:12px;">
         <a id="detailSmsLink" class="btn-sms hidden" href="#">إرسال SMS</a>
+        <button id="exportCustPdfBtn" type="button" class="btn-secondary">تصدير كشف PDF</button>
         <button id="detailSupToggleBtn" type="button" class="btn-secondary hidden">ترقية لمشرف</button>
         <button id="detailEditCustBtn" type="button" class="btn-secondary hidden">تعديل بيانات الزبون</button>
         <button id="detailDeleteCustBtn" type="button" class="btn-danger hidden">حذف الزبون</button>
@@ -596,11 +600,12 @@
     </div>
   </div>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script>
     (function () {
-      const ADMIN_PASS = "5956";
+      const ADMIN_PASS = "1234";
       const STORAGE_STATE_KEY = "almanzoomah_state_v16";
       const STORAGE_FB_KEY = "almanzoomah_fb_cfg";
       const STORAGE_SEC_KEY = "almanzoomah_sec_v16";
@@ -1315,11 +1320,19 @@
 
       function syncStateToCloud(label) {
         if (!canManage()) return;
+        const nowTs = Date.now();
+        localStorage.setItem("almanzoomah_ts_v16", String(nowTs));
+        localStorage.setItem("almanzoomah_pending_v16", "1");
         saveStateLocal();
         render();
         if (!db) { setAdminMsg("تم الحفظ محلياً (السحابة غير متصلة).", true); return; }
-        db.ref("almanzoomah_state").set(state)
-          .then(() => { setAdminMsg(`تمت مزامنة (${label}).`); logCloud(`مزامنة ناجحة (${label})`); })
+        const payload = Object.assign({}, state, { _updatedAt: nowTs });
+        db.ref("almanzoomah_state").set(payload)
+          .then(() => {
+            localStorage.setItem("almanzoomah_pending_v16", "0");
+            setAdminMsg(`تمت مزامنة (${label}).`);
+            logCloud(`مزامنة ناجحة (${label})`);
+          })
           .catch((err) => { setAdminMsg(`فشلت المزامنة: ${err.message}`, true); logCloud(`فشل: ${err.message}`); });
       }
 
@@ -1346,6 +1359,11 @@
           stateRef.on("value", (snap) => {
             const val = snap.val();
             if (!val) return;
+            const pending = localStorage.getItem("almanzoomah_pending_v16") === "1";
+            const remoteTs = Number(val._updatedAt || 0);
+            const localTs = Number(localStorage.getItem("almanzoomah_ts_v16") || 0);
+            if (pending || (localTs > 0 && remoteTs > 0 && remoteTs < localTs)) return;
+
             const detailModal = byId("customerDetailModal");
             const isDetailOpen = detailModal && detailModal.style.display === "flex";
             const keepIdx = selectedCustomerIndex;
@@ -1885,6 +1903,57 @@
       byId("addCustFieldBtn")?.addEventListener("click", () => commitDraftField("custFieldInput", draftAddFields, syncAddFieldChips));
       byId("addEditCustFieldBtn")?.addEventListener("click", () => commitDraftField("editCustField", draftEditFields, syncEditFieldChips));
       syncAddFieldChips();
+
+      byId("exportBackupBtn")?.addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify({ version: "v16-merged", exportedAt: new Date().toISOString(), state, securityCfg }, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `almanzoomah-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+      byId("importBackupBtn")?.addEventListener("click", () => byId("importBackupFile")?.click());
+      byId("importBackupFile")?.addEventListener("change", async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const parsed = JSON.parse(await file.text());
+          const incoming = parsed.state || parsed;
+          if (!incoming || !Array.isArray(incoming.customers)) return alert("ملف غير صالح.");
+          if (!confirm("استبدال البيانات الحالية بمحتوى النسخة الاحتياطية؟")) return;
+          state = {
+            prices: normalizePrices(incoming.prices),
+            dayDiscountPct: Math.min(100, Math.max(0, Number(incoming.dayDiscountPct) || 0)),
+            bookings: normalizeBookings(incoming.bookings),
+            customers: normalizeCustomers(incoming.customers),
+            auditLog: normalizeAudit(incoming.auditLog)
+          };
+          syncStateToCloud("استيراد نسخة احتياطية");
+          alert("تم الاستيراد بنجاح.");
+        } catch (_) { alert("تعذر قراءة الملف."); }
+        finally { e.target.value = ""; }
+      });
+      byId("exportCustPdfBtn")?.addEventListener("click", () => {
+        if (selectedCustomerIndex === null) return;
+        const c = state.customers[selectedCustomerIndex];
+        if (!c) return;
+        const calc = computeCustomerCalc(c);
+        const el = document.createElement("div");
+        el.dir = "rtl";
+        el.style.cssText = "padding:16px;font-family:Tahoma,Arial,sans-serif;color:#0f172a;font-size:12px;";
+        el.innerHTML = `
+          <h2 style="margin:0 0 8px;color:#0f766e;">كشف حساب: ${escapeHtml(c.name)}</h2>
+          <div>الجوال: ${escapeHtml(c.phone || "-")} | المواضع: ${escapeHtml(parseFieldsList(c.fields, c.fieldName).join("، ") || "-")}</div>
+          <hr style="margin:10px 0;"/>
+          <div>الساعات: ${c.dayHours} ن / ${c.nightHours} ل | الصافي: ${Math.round(calc.netTotal)} | المدفوع: ${Math.round(calc.paid)} | المتبقي: ${calc.isExempt ? "0 (معفي)" : Math.round(calc.remaining)}</div>
+          <h3 style="margin:12px 0 6px;">سجل التعاملات</h3>
+          ${(c.logs || []).map(l => `<div style="border-bottom:1px solid #e2e8f0;padding:4px 0;">${escapeHtml(l.time)} — ${escapeHtml(l.text)}</div>`).join("")}
+        `;
+        if (window.html2pdf) {
+          window.html2pdf().set({ margin: 8, filename: `كشف-${c.name}.pdf`, html2canvas: { scale: 2 }, jsPDF: { unit: "mm", format: "a4" } }).from(el).save();
+        }
+      });
 
       startVerseCycle();
       render();
