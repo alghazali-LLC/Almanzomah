@@ -1485,6 +1485,9 @@
         legacyStateRef.on('value', snap => {
           const val = snap.val();
           if (!val) return;
+          const remoteTs = Number(val.updatedAt || 0);
+          const localTs = Number(localStorage.getItem(CLOUD_UPDATED_KEY) || 0);
+          if (localTs > 0 && remoteTs > 0 && remoteTs < localTs) return;
           applyLegacyCloudPayload(val);
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           localStorage.setItem('almanzoomah_pending_sync_v23', '0');
@@ -1969,8 +1972,9 @@
         state.selectedCustomerId = newId;
         addAudit('إضافة زبون', `تمت إضافة الزبون ${name} (رمز الدخول التلقائي: ${autoPin})`);
       }
+      localStorage.setItem(CLOUD_UPDATED_KEY, String(Date.now()));
       saveState(); e.target.reset(); document.getElementById('custId').value = '';
-      renderCustomers(); renderCustomerDetail();
+      renderCustomers(); renderCustomerDetail(); renderBookings(); renderHomeBookings();
     });
     document.getElementById('resetCustomerBtn').addEventListener('click', () => { document.getElementById('customerForm').reset(); document.getElementById('custId').value = ''; });
 
