@@ -3,27 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>منظومة محمد ناجي الغزالي — النسخة 22 (Firebase)</title>
+  <title>منظومة محمد ناجي الغزالي — النسخة 26 (مراجعة للمالك والمشرف)</title>
   <style>
     :root {
-      --bg: #eef4f2;
-      --bg-grad: linear-gradient(160deg, #e6f0ec 0%, #f4f7fb 55%, #eef2f7 100%);
+      --bg: #eef4f1;
+      --bg-grad: radial-gradient(circle at 12% 8%, #d7efe6 0%, #eef5f2 42%, #e9eff6 100%);
       --card: #ffffff;
-      --border: #cfe0da;
-      --text: #0f2922;
-      --muted: #4b655e;
-      --primary: #0f766e;
-      --primary-dark: #115e59;
-      --primary-soft: #e6f4f1;
-      --accent: #1d4ed8;
+      --border: #c6ddd5;
+      --text: #0d2620;
+      --muted: #47625b;
+      --primary: #0b6e66;
+      --primary-dark: #094e49;
+      --primary-soft: #e3f3ef;
+      --accent: #1e40af;
       --accent-soft: #eff6ff;
+      --gold: #b45309;
+      --gold-soft: #fef3c7;
       --ok: #15803d;
       --ok-soft: #dcfce7;
       --warn: #b45309;
       --warn-soft: #fef3c7;
-      --danger: #dc2626;
+      --danger: #b91c1c;
       --danger-soft: #fee2e2;
-      --header-bg: #dff0ea;
+      --header-bg: #d9ece5;
+      --shadow-sm: 0 2px 8px rgba(9, 78, 73, 0.06);
+      --shadow-md: 0 10px 26px rgba(9, 78, 73, 0.12);
     }
     * { box-sizing: border-box; }
     body {
@@ -220,7 +224,124 @@
     .msg-box { display: flex; flex-direction: column; gap: 8px; max-height: 280px; overflow-y: auto; padding: 8px; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; }
     .msg-item { background: #fff; border: 1px solid #dce8e4; border-radius: 8px; padding: 8px 10px; font-size: 12.5px; }
     .msg-meta { font-size: 11px; color: var(--muted); margin-bottom: 3px; font-weight: 700; }
+
+    .topbar {
+      background: linear-gradient(135deg, #094e49 0%, #0b6e66 55%, #134e4a 100%);
+      border: 1px solid rgba(255,255,255,0.18);
+    }
+    .card {
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .card:hover {
+      border-color: #9ec5b8;
+      box-shadow: var(--shadow-md);
+    }
+    .summary-pill {
+      position: relative;
+      overflow: hidden;
+    }
+    .summary-pill::after {
+      content: "";
+      position: absolute;
+      inset-inline-end: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: var(--primary);
+      opacity: 0.45;
+    }
+    .sync-bar.pending {
+      background: #fffbeb;
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+    .stmt-carried-banner {
+      background: #fffbeb;
+      border: 1px solid #f59e0b;
+      border-radius: 8px;
+      padding: 8px 12px;
+      margin-bottom: 12px;
+      font-size: 11.5px;
+      color: #78350f;
+      font-weight: 700;
+    }
+
+
+    .page-focus-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #f4faf7;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+    }
+    .page-focus-label {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .icon-dock {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .icon-launch-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .icon-launch-btn:hover {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary-dark);
+      transform: translateY(-1px);
+    }
+    .icon-launch-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+    
+    .page-focus-strip {
+      position: sticky;
+      top: 8px;
+      z-index: 90;
+      backdrop-filter: blur(8px);
+      background: rgba(244, 250, 247, 0.94);
+      box-shadow: 0 6px 18px rgba(9, 78, 73, 0.08);
+    }
+    .pin-mask {
+      font-family: monospace;
+      letter-spacing: 1px;
+    }
+
+    .page-sub-hidden {
+      display: none !important;
+    }
+
     @media print {
+      @page {
+        size: A4 portrait;
+        margin: 10mm;
+      }
       body { background: #fff; }
       .topbar, #customerForm, #addIrrigationRowBtn, #closeDetailBtn, .actions-cell,
       th:nth-child(12), td:nth-child(12), th:nth-child(13), td:nth-child(13),
@@ -228,26 +349,27 @@
       .container { max-width: 100%; margin: 0; padding: 0; }
       .card { border: 1px solid #999; box-shadow: none; }
 
-      body.printing-customer-statement * {
-        visibility: hidden !important;
-      }
-      body.printing-customer-statement #printStatementLayer,
-      body.printing-customer-statement #printStatementLayer * {
-        visibility: visible !important;
-      }
       body.printing-customer-statement {
         background: #fff !important;
         margin: 0 !important;
         padding: 0 !important;
       }
+      body.printing-customer-statement > .container,
+      body.printing-customer-statement > .modal-backdrop,
+      body.printing-customer-statement > #loginGate,
+      body.printing-customer-statement > script {
+        display: none !important;
+      }
       body.printing-customer-statement #printStatementLayer {
-        position: static !important;
         display: block !important;
+        position: static !important;
         width: 100% !important;
+        min-height: auto !important;
         margin: 0 !important;
-        padding: 12px !important;
+        padding: 0 !important;
         color: #0f2922 !important;
         font-size: 12px !important;
+        background: #fff !important;
       }
       .stmt-header {
         display: flex;
@@ -279,6 +401,7 @@
         border-radius: 8px;
         padding: 8px 10px;
         background: #f8fafc;
+        break-inside: avoid;
       }
       .stmt-box span {
         display: block;
@@ -296,18 +419,23 @@
         color: #115e59;
         border-right: 4px solid #0f766e;
         padding-right: 8px;
+        break-after: avoid;
       }
       .stmt-table {
         width: 100%;
         border-collapse: collapse;
         margin-bottom: 12px;
-        font-size: 11px;
+        font-size: 10.5px;
+      }
+      .stmt-table tr {
+        break-inside: avoid;
       }
       .stmt-table th, .stmt-table td {
         border: 1px solid #94a3b8;
-        padding: 5px 6px;
+        padding: 5px 5px;
         text-align: center;
         white-space: normal;
+        word-break: break-word;
       }
       .stmt-table th {
         background: #dff0ea;
@@ -321,12 +449,59 @@
         color: #475569;
         display: flex;
         justify-content: space-between;
+        break-inside: avoid;
       }
     }
+  
+    body.customer-focus-mode .topbar,
+    body.customer-focus-mode #cloudSyncBar,
+    body.customer-focus-mode #pageFocusStrip,
+    body.customer-focus-mode #customerFormCard,
+    body.customer-focus-mode #customersListCard,
+    body.customer-focus-mode #homeBookingsCard,
+    body.customer-focus-mode #tab-bookings,
+    body.customer-focus-mode #tab-messages,
+    body.customer-focus-mode #tab-audit {
+      display: none !important;
+    }
+    body.customer-focus-mode .container {
+      max-width: 1220px;
+      margin: 10px auto;
+      padding: 0 10px 28px;
+    }
+    #customerFocusBar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(135deg, #0f766e 0%, #134e4a 100%);
+      color: #fff;
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 6px 18px rgba(15, 118, 110, 0.18);
+    }
+    body.customer-focus-mode #customerFocusBar {
+      display: flex;
+    }
+    #customerFocusBar .focus-title {
+      font-size: 13.5px;
+      font-weight: 800;
+    }
+    #customerFocusBar .focus-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    @media print {
+      #customerFocusBar { display: none !important; }
+    }
+
   </style>
 
     <script id="shabAlqeelVillageData" type="application/json">{"village": "شعب القيل", "clan": "بني الغزالي", "related_areas": ["وادي اللحاء", "اسمر قرب عدسان", "شعبة الوقيط", "النادرة", "الرضائي"], "water_source": {"well_location": "اسمر قرب عدسان", "well_depth_m": 40, "pipeline_length_m": "600-750", "pipe_size": "3 إنش حديد", "cable": "70mm² ألمنيوم", "elevation_gain_m": "30-40"}, "plots_ahwal": [{"id": "k1", "name": "حول شعب القيل الرئيسي", "zone": "مرتفعات", "crop": "بن", "status": "نشط", "notes": "إحياء القرية وزراعة البن"}, {"id": "k2", "name": "حول وادي اللحاء", "zone": "وادي", "crop": "بن", "status": "نشط", "notes": "مرتبطة بالامتداد الوادي"}, {"id": "k3", "name": "حول شعبة الوقيط", "zone": "وادي", "crop": "زرع", "status": "قيد التوثيق", "notes": "مجرى/شعبة محلية"}, {"id": "k4", "name": "حول النقيل والمستوى", "zone": "مرتفعات", "crop": "زرع", "status": "تخطيط", "notes": "تحويل مسار النقيل عبر أراضٍ مستوية"}]}</script>
-  </head>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
 <body>
   <div class="container">
     <div class="topbar">
@@ -338,7 +513,7 @@
           </svg>
         </div>
         <div>
-          <h1>منظومة محمد ناجي الغزالي (v22 — Firebase)</h1>
+          <h1>منظومة محمد ناجي الغزالي (v26 — صفحات معزولة بروفيشنال)</h1>
           <div class="sub" id="roleBanner">وضع الإدارة — شعب القيل ووديانها</div>
         </div>
       </div>
@@ -346,10 +521,7 @@
         <button class="tab-btn active" data-tab="customers">سجل الزبون</button>
         <button class="tab-btn supervisor-access" data-tab="bookings">الحجز</button>
         <button class="tab-btn supervisor-access" data-tab="messages">المراسلات</button>
-        <button class="tab-btn owner-only" data-tab="audit">
-          سجل مراجعة المالك <span class="badge" id="unreadAuditBadge">0</span>
-        </button>
-        <button class="btn danger no-print" id="logoutBtn" type="button">خروج</button>
+        <span class="hidden" id="unreadAuditBadge">0</span><button class="btn danger no-print" id="logoutBtn" type="button">خروج</button>
       </div>
     </div>
 
@@ -357,7 +529,31 @@
       <span id="cloudStatusText">السحابة: جاري الفحص...</span>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
         <button class="btn" type="button" id="syncNowBtn">مزامنة الآن</button>
+        <button class="btn" type="button" id="exportJsonBtn" title="تصدير نسخة احتياطية JSON">⬇ تصدير JSON</button>
+        <button class="btn" type="button" id="importJsonBtn" title="استيراد نسخة احتياطية JSON">⬆ استيراد JSON</button>
+        <input type="file" id="importJsonInput" accept="application/json,.json" class="hidden" />
         <button class="btn" type="button" id="openCloudConfigBtn">إعداد السحابة</button>
+      </div>
+    </div>
+
+    <div class="page-focus-strip no-print" id="pageFocusStrip">
+      <div class="page-focus-label" id="activePageTitle">الصفحة النشطة: سجل الزبون (مخصصة لشيء واحد)</div>
+      <div class="icon-dock" id="iconDock">
+        <button class="icon-launch-btn active" type="button" data-page="customers" title="سجل الزبون">👤 الزبائن</button>
+        <button class="icon-launch-btn owner-only" type="button" data-page="customer-form" title="إضافة أو تعديل زبون">➕ إضافة زبون</button>
+        <button class="icon-launch-btn" type="button" data-page="customer-detail" title="ملف تفاصيل الزبون والري">📄 ملف الزبون</button>
+        <button class="icon-launch-btn supervisor-access" type="button" data-page="bookings" title="الحجوزات">📅 الحجز</button>
+        <button class="icon-launch-btn supervisor-access" type="button" data-page="messages" title="المراسلات">💬 المراسلات</button>
+        <button class="icon-launch-btn owner-only" type="button" data-page="supervisors" title="المشرفون">🛡 المشرفون</button>
+        <button class="icon-launch-btn supervisor-access" type="button" data-page="audit" title="سجل المراجعة والأمان">📋 المراجعة <span class="badge" id="reviewBtnBadge">0</span></button>
+      </div>
+    </div>
+
+    <div id="customerFocusBar" class="no-print">
+      <div class="focus-title" id="focusCustomerTitle">ملف الزبون</div>
+      <div class="focus-actions">
+        <button class="btn" type="button" id="focusBackBtn">↩ رجوع للأيقونات</button>
+        <button class="btn danger" type="button" id="focusLogoutBtn">خروج</button>
       </div>
     </div>
 
@@ -460,6 +656,7 @@
           <div class="detail-actions no-print">
             <button class="btn ok" id="whatsappStatementBtn" type="button">إرسال واتساب</button>
             <button class="btn accent" id="exportPdfBtn" type="button">تصدير PDF</button>
+            <button class="btn" id="backToIconsBtn" type="button" title="العودة إلى شريط الأيقونات">↩ رجوع للأيقونات</button>
             <button class="btn owner-only" id="closeDetailBtn" type="button">إغلاق الملف</button>
           </div>
         </div>
@@ -657,7 +854,7 @@
     </section>
 
     <!-- صفحة/تبويب 3: سجل مراجعة المالك والأمان -->
-    <section id="tab-audit" class="hidden owner-only">
+    <section id="tab-audit" class="hidden supervisor-access">
       <div class="card">
         <h2>إعدادات أمان المالك</h2>
         <form id="ownerPassForm" style="display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end;">
@@ -850,13 +1047,17 @@
         <button class="btn-mini" id="closeCloudModal" type="button">✕</button>
       </div>
       <div style="display:flex; flex-direction:column; gap:10px;">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; background:#f8fafc; border:1px solid #cbd5e1; padding:8px 10px; border-radius:8px;">
+          <input type="checkbox" id="cfgCloudEnabled" style="width:auto;" />
+          <span>تفعيل المزامنة السحابية مع Firebase (أوقفها للعمل المحلي فقط)</span>
+        </label>
         <div>
           <label>معرّف الغرفة في Firebase (rooms/&lt;room&gt;)</label>
           <input type="text" id="cfgCloudRoom" placeholder="مثال: alghazali-main" />
         </div>
-        <div>
+<div>
           <label>رابط Firebase Realtime Database المباشر</label>
-          <input type="url" id="cfgCloudUrl" placeholder="https://PROJECT-default-rtdb.firebaseio.com" />
+          <input type="url" id="cfgCloudUrl" placeholder="https://almanzomah-74b98-default-rtdb.firebaseio.com" />
         </div>
         <div>
           <label>مفتاح/رمز Auth اختياري (?auth=...)</label>
@@ -917,19 +1118,43 @@
     </div>
   </div>
 
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script>
     const STORAGE_KEY = 'irrigation_system_v5_state';
     const PASS_KEY = 'almanzoomah_owner_pass_v9';
     const SESSION_KEY = 'almanzoomah_session_v9';
     const DEFAULT_PASS = '1234';
     const CLOUD_URL_KEY = 'almanzoomah_cloud_url_v19';
+    const CLOUD_WORKER_KEY = 'almanzoomah_cloud_worker_url_v26';
+    const DEFAULT_CLOUD_WORKER_URL = '';
+    const DEFAULT_FIREBASE_URL = 'https://almanzomah-74b98-default-rtdb.firebaseio.com';
     const CLOUD_TOKEN_KEY = 'almanzoomah_cloud_token_v19';
-    const CLOUD_ROOM_KEY = 'almanzoomah_cloud_room_v22';
+    const CLOUD_ROOM_KEY = 'almanzoomah_cloud_room_v23';
     const SUP_PASS_KEY = 'almanzoomah_supervisor_pass_v19';
     const DEFAULT_SUP_PASS = '2222';
-    const CLOUD_API_URL = (localStorage.getItem(CLOUD_URL_KEY) || '').trim();
-    const CLOUD_SYNC_TOKEN = (localStorage.getItem(CLOUD_TOKEN_KEY) || '').trim();
-    const CLOUD_ROOM_ID = (localStorage.getItem(CLOUD_ROOM_KEY) || 'alghazali-main').trim();
+    const CLOUD_ENABLED_KEY = 'almanzoomah_cloud_enabled_v26';
+    function isCloudEnabled() {
+      const v = localStorage.getItem(CLOUD_ENABLED_KEY);
+      if (v === '0' || v === 'false') return false;
+      if (v === '1' || v === 'true') return true;
+      return Boolean((localStorage.getItem(CLOUD_URL_KEY) || '').trim());
+    }
+    function getCloudWorkerUrl() {
+      return '';
+    }
+    function getCloudApiUrl() {
+      return normalizeFirebaseBaseUrl(localStorage.getItem(CLOUD_URL_KEY) || DEFAULT_FIREBASE_URL);
+    }
+    function getCloudToken() {
+      return (localStorage.getItem(CLOUD_TOKEN_KEY) || '').trim();
+    }
+    function getCloudRoomId() {
+      return (localStorage.getItem(CLOUD_ROOM_KEY) || 'alghazali-main').trim() || 'alghazali-main';
+    }
+    const CLOUD_API_URL = getCloudApiUrl();
+    const CLOUD_SYNC_TOKEN = getCloudToken();
+    const CLOUD_ROOM_ID = getCloudRoomId();
     const CLOUD_UPDATED_KEY = 'almanzoomah_cloud_updated_v18';
 
     const defaultState = {
@@ -947,7 +1172,7 @@
         { id: 'm1', sender: 'المالك', recipient: 'الجميع', text: 'مرحباً بكم في منظومة محمد ناجي الغزالي.', time: '2026-12-28 06:00' }
       ],
       audits: [
-        { id: 'a1', time: '2026-12-28 06:00', action: 'إنشاء نظام', details: 'تم تهيئة النسخة 22 (Firebase) بالألوان والصفحات الكاملة.', read: false }
+        { id: 'a1', time: '2026-12-28 06:00', action: 'إنشاء نظام', details: 'تم تهيئة النسخة 26 (صفحات معزولة — بروفيشنال) بالألوان والصفحات الكاملة.', read: false }
       ],
       irrigationMatrix: {
         'وادي': {
@@ -995,6 +1220,12 @@
       } catch { return cloneDefault(); }
     }
 
+    (function fixStoredFirebaseUrlOnBoot() {
+      const cur = localStorage.getItem(CLOUD_URL_KEY);
+      if (cur && cur.startsWith('//')) {
+        localStorage.setItem(CLOUD_URL_KEY, 'https:' + cur);
+      }
+    })();
     let state = loadState();
     let currentRole = 'owner';
 
@@ -1014,6 +1245,8 @@
     function normalizeFirebaseBaseUrl(rawUrl) {
       let u = String(rawUrl || '').trim();
       if (!u) return '';
+      if (u.startsWith('//')) u = 'https:' + u;
+      else if (!/^https?:\/\//i.test(u)) u = 'https://' + u.replace(/^\/+/, '');
       u = u.replace(/\/+$/, '');
       u = u.replace(/\.json$/i, '');
       u = u.replace(/\/rooms\/[^/?#]+$/i, '');
@@ -1022,14 +1255,20 @@
     }
 
     function buildFirebaseRoomUrl(forWrite = false) {
-      const base = normalizeFirebaseBaseUrl(CLOUD_API_URL);
-      if (!base) return '';
-      const safeRoom = encodeURIComponent((CLOUD_ROOM_ID || 'alghazali-main').trim() || 'alghazali-main');
-      const authParam = CLOUD_SYNC_TOKEN ? `?auth=${encodeURIComponent(CLOUD_SYNC_TOKEN)}` : '';
+      const roomId = getCloudRoomId();
+      const token = getCloudToken();
+      const base = normalizeFirebaseBaseUrl(getCloudApiUrl()) || DEFAULT_FIREBASE_URL;
+      const safeRoom = encodeURIComponent(String(roomId || 'alghazali-main').replace(/[.#$\[\]/]/g, '-'));
+      const authParam = token ? `?auth=${encodeURIComponent(token)}` : '';
       return `${base}/rooms/${safeRoom}.json${authParam}`;
     }
 
     async function pushCloudState() {
+      if (!isCloudEnabled()) {
+        localStorage.setItem('almanzoomah_pending_sync_v23', '0');
+        setCloudStatus(false, 'متوقفة (حفظ محلي فقط)');
+        return false;
+      }
       const endpoint = buildFirebaseRoomUrl(true);
       if (!endpoint) {
         setCloudStatus(false, 'أدخل رابط Firebase Realtime Database من إعداد السحابة');
@@ -1038,8 +1277,9 @@
       try {
         const updatedAt = Date.now();
         localStorage.setItem(CLOUD_UPDATED_KEY, String(updatedAt));
+        localStorage.setItem('almanzoomah_pending_sync_v23', '1');
         const payload = {
-          room: CLOUD_ROOM_ID,
+          room: getCloudRoomId(),
           updatedAt,
           state,
           pins: loadCustomerPasses()
@@ -1053,7 +1293,8 @@
           setCloudStatus(false, `خطأ رفع Firebase (${res.status})`);
           return false;
         }
-        setCloudStatus(true, `Firebase مباشر (${CLOUD_ROOM_ID}) — محفوظ`);
+        localStorage.setItem('almanzoomah_pending_sync_v23', '0');
+        setCloudStatus(true, `Firebase مباشر (${getCloudRoomId()}) — محفوظ`);
         return true;
       } catch {
         setCloudStatus(false, 'تعذر الاتصال بـ Firebase');
@@ -1067,6 +1308,10 @@
     }
 
     async function pullCloudState() {
+      if (!isCloudEnabled()) {
+        setCloudStatus(false, 'متوقفة (حفظ محلي فقط)');
+        return false;
+      }
       const endpoint = buildFirebaseRoomUrl(false);
       if (!endpoint) {
         setCloudStatus(false, 'أدخل رابط Firebase Realtime Database من إعداد السحابة');
@@ -1080,7 +1325,7 @@
         }
         const data = await res.json();
         if (!data || !data.state) {
-          setCloudStatus(true, `Firebase متصل (${CLOUD_ROOM_ID}) — جاهز للرفع`);
+          setCloudStatus(true, `Firebase متصل (${getCloudRoomId()}) — جاهز للرفع`);
           return true;
         }
         const remoteTs = Number(data.updatedAt || 0);
@@ -1102,8 +1347,9 @@
             localStorage.setItem(CUST_PASS_KEY, JSON.stringify(data.pins));
           }
           renderCustomers(); renderCustomerDetail(); renderBookings(); renderHomeBookings(); renderMessages(); renderAudit(); renderSupervisors();
+    initLegacyFirebaseSdk();
         }
-        setCloudStatus(true, `Firebase مباشر (${CLOUD_ROOM_ID}) — متصل`);
+        setCloudStatus(true, `Firebase مباشر (${getCloudRoomId()}) — متصل`);
         return true;
       } catch {
         setCloudStatus(false, 'وضع أوفلاين — تعذر الوصول لـ Firebase');
@@ -1111,8 +1357,187 @@
       }
     }
 
+
+    // === جسر اتصال Firebase SDK المباشر (بنفس سلاسة النسخة القديمة) ===
+    const LEGACY_FB_CFG_KEY = 'almanzoomah_fb_cfg';
+    const LEGACY_DEFAULT_FB = {
+      apiKey: 'AIzaSyBme7Q3xt1JX3veTHG9aZEa-4bfcSq2qd8',
+      projectId: 'almanzoomah',
+      databaseURL: 'https://almanzoomah-default-rtdb.firebaseio.com'
+    };
+    let legacyFbApp = null, legacyDb = null, legacyStateRef = null, legacyConnected = false;
+
+    function getLegacyFbCfg() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(LEGACY_FB_CFG_KEY) || 'null') || {};
+        return {
+          apiKey: String(saved.apiKey || LEGACY_DEFAULT_FB.apiKey).trim(),
+          projectId: String(saved.projectId || LEGACY_DEFAULT_FB.projectId).trim(),
+          databaseURL: normalizeFirebaseBaseUrl(saved.databaseURL || LEGACY_DEFAULT_FB.databaseURL)
+        };
+      } catch {
+        return { ...LEGACY_DEFAULT_FB };
+      }
+    }
+
+    function mapLegacyCustomerToV26(c, idx) {
+      const plots = Array.isArray(c.fields) && c.fields.length
+        ? c.fields.map(String)
+        : (c.fieldName ? [String(c.fieldName)] : []);
+      return {
+        id: String(c.id || ('cu_fb_' + idx)),
+        name: String(c.name || ''),
+        phone: String(c.phone || ''),
+        advance: Number(c.paid || 0),
+        plots,
+        isSupervisor: c.role === 'supervisor',
+        exempt: c.status === 'exempt',
+        _legacyPin: c.pin ? String(c.pin) : ''
+      };
+    }
+
+    function mapLegacyBookingToV26(b, idx, customers) {
+      const matched = customers.find(c => c.name === b.farmer) || customers[0];
+      return {
+        id: String(b.id || ('bk_fb_' + idx)),
+        customerId: matched ? matched.id : 'c1',
+        plot: String(b.rateKey || 'حول الوادي'),
+        amount: Number(b.amount || 0),
+        advance: Number(b.advance || 0),
+        date: String(b.slot || new Date().toISOString().slice(0, 10))
+      };
+    }
+
+    function applyLegacyCloudPayload(val) {
+      if (!val || typeof val !== 'object') return;
+      // If payload already has v26 state structure
+      if (val.state && Array.isArray(val.state.customers)) {
+        state = {
+          customers: val.state.customers,
+          bookings: Array.isArray(val.state.bookings) ? val.state.bookings : [],
+          irrigations: Array.isArray(val.state.irrigations) ? val.state.irrigations : [],
+          messages: Array.isArray(val.state.messages) ? val.state.messages : state.messages,
+          audits: Array.isArray(val.state.audits) ? val.state.audits : [],
+          irrigationMatrix: mergeIrrigationMatrix(val.state.irrigationMatrix),
+          selectedCustomerId: val.state.selectedCustomerId || (val.state.customers[0]?.id ?? null),
+          supervisors: Array.isArray(val.state.supervisors) ? val.state.supervisors : []
+        };
+        if (val.pins && typeof val.pins === 'object') {
+          localStorage.setItem(CUST_PASS_KEY, JSON.stringify(val.pins));
+        }
+        return;
+      }
+      // Legacy almanzoomah_state structure
+      const legacyCusts = Array.isArray(val.customers) ? val.customers.filter(Boolean) : [];
+      const mappedCusts = legacyCusts.map(mapLegacyCustomerToV26);
+      const pinsMap = loadCustomerPasses();
+      mappedCusts.forEach(mc => {
+        if (mc._legacyPin) pinsMap[mc.id] = mc._legacyPin;
+        delete mc._legacyPin;
+      });
+      localStorage.setItem(CUST_PASS_KEY, JSON.stringify(pinsMap));
+
+      const legacyBookings = Array.isArray(val.bookings) ? val.bookings.filter(Boolean) : [];
+      const mappedBookings = legacyBookings.map((b, i) => mapLegacyBookingToV26(b, i, mappedCusts));
+
+      const legacyAudits = Array.isArray(val.auditLog) ? val.auditLog.filter(Boolean).map((a, i) => ({
+        id: String(a.id || ('aud_fb_' + i)),
+        time: String(a.time || ''),
+        action: String(a.action || 'تعديل'),
+        details: `${a.actor || ''} | قبل: ${a.before || '-'} | بعد: ${a.after || '-'}`,
+        read: !a.unread
+      })) : [];
+
+      if (mappedCusts.length) {
+        state.customers = mappedCusts;
+        state.selectedCustomerId = mappedCusts[0].id;
+      }
+      if (mappedBookings.length) state.bookings = mappedBookings;
+      if (legacyAudits.length) state.audits = legacyAudits;
+    }
+
+    function initLegacyFirebaseSdk() {
+      if (!isCloudEnabled()) {
+        setCloudStatus(false, 'متوقفة (حفظ محلي فقط)');
+        return false;
+      }
+      const cfg = getLegacyFbCfg();
+      if (!window.firebase || !cfg.databaseURL || !cfg.projectId) return false;
+      try {
+        if (legacyStateRef) { legacyStateRef.off(); legacyStateRef = null; }
+        if (legacyFbApp && typeof legacyFbApp.delete === 'function') {
+          legacyFbApp.delete().catch(() => {});
+        }
+        legacyFbApp = firebase.initializeApp(
+          { apiKey: cfg.apiKey, projectId: cfg.projectId, databaseURL: cfg.databaseURL },
+          'v26_compat_' + Date.now()
+        );
+        legacyDb = legacyFbApp.database();
+        legacyDb.ref('.info/connected').on('value', snap => {
+          legacyConnected = snap.val() === true;
+          if (legacyConnected) {
+            setCloudStatus(true, 'متصل بـ Firebase SDK (almanzoomah_state)');
+          } else {
+            setCloudStatus(false, 'غير متصل بالسحابة — جاري إعادة المحاولة');
+          }
+        });
+        legacyStateRef = legacyDb.ref('almanzoomah_state');
+        legacyStateRef.on('value', snap => {
+          const val = snap.val();
+          if (!val) return;
+          const pending = localStorage.getItem('almanzoomah_pending_sync_v23') === '1';
+          const remoteTs = Number(val.updatedAt || 0);
+          const localTs = Number(localStorage.getItem(CLOUD_UPDATED_KEY) || 0);
+          if (pending || (localTs > 0 && remoteTs <= localTs)) return;
+          applyLegacyCloudPayload(val);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          localStorage.setItem(CLOUD_UPDATED_KEY, String(remoteTs || Date.now()));
+          renderCustomers(); renderCustomerDetail(); renderBookings(); renderHomeBookings();
+          renderMessages(); renderAudit(); renderSupervisors();
+        });
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    const _origPushCloudState = pushCloudState;
+    pushCloudState = async function() {
+      if (!isCloudEnabled()) {
+        localStorage.setItem('almanzoomah_pending_sync_v23', '0');
+        setCloudStatus(false, 'متوقفة (حفظ محلي فقط)');
+        return false;
+      }
+      if (legacyDb) {
+        try {
+          localStorage.setItem('almanzoomah_pending_sync_v23', '1');
+          const pins = loadCustomerPasses();
+          const nowTs = Date.now();
+          localStorage.setItem(CLOUD_UPDATED_KEY, String(nowTs));
+          await legacyDb.ref('almanzoomah_state_v26_bundle').set({
+            updatedAt: nowTs,
+            state,
+            pins
+          });
+          localStorage.setItem('almanzoomah_pending_sync_v23', '0');
+          setCloudStatus(true, 'Firebase SDK متصل — محفوظ');
+          return true;
+        } catch {}
+      }
+      return _origPushCloudState();
+    };
+
+    const _origPullCloudState = pullCloudState;
+    pullCloudState = async function() {
+      if (initLegacyFirebaseSdk()) return true;
+      return _origPullCloudState();
+    };
+
     function saveState() {
+      const nowTs = Date.now();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(CLOUD_UPDATED_KEY, String(nowTs));
+      localStorage.setItem('almanzoomah_pending_sync_v23', '1');
       scheduleCloudPush();
     }
     const CUST_PASS_KEY = 'almanzoomah_customer_pass_v14';
@@ -1259,7 +1684,10 @@
           <td>${t.totalAmount.toFixed(2)}</td>
           <td>${t.remaining.toFixed(2)}</td>
           <td>${roleBadge}${exemptBadge}</td>
-          <td><strong>${escapeHtml(getCustomerPin(c))}</strong></td>
+          <td>
+            <span class="pin-mask" data-pin-val="${escapeHtml(getCustomerPin(c))}">••••</span>
+            <button class="btn-mini" type="button" data-toggle-pin-view title="إظهار/إخفاء الرمز" style="min-width:24px; height:22px; padding:0 4px;">👁</button>
+          </td>
           <td>
             <div class="actions-cell">
               <button class="btn-mini" type="button" title="فتح الملف" data-open-customer="${c.id}">👁</button>
@@ -1492,6 +1920,11 @@
         tbody.appendChild(tr);
       });
       document.getElementById('unreadAuditBadge').textContent = String(unread);
+      const revBadge = document.getElementById('reviewBtnBadge');
+      if (revBadge) {
+        revBadge.textContent = String(unread);
+        revBadge.classList.toggle('hidden', unread === 0);
+      }
     }
 
     function syncOwnerVisibility() {
@@ -1504,6 +1937,10 @@
         else el.classList.toggle('hidden', hide);
       });
       document.querySelectorAll('.supervisor-access').forEach(el => {
+        if (el.id === 'tab-audit') {
+          if (isCustomer) el.classList.add('hidden');
+          return;
+        }
         el.classList.toggle('hidden', isCustomer);
       });
     }
@@ -1541,8 +1978,9 @@
         state.selectedCustomerId = newId;
         addAudit('إضافة زبون', `تمت إضافة الزبون ${name} (رمز الدخول التلقائي: ${autoPin})`);
       }
+      localStorage.setItem(CLOUD_UPDATED_KEY, String(Date.now()));
       saveState(); e.target.reset(); document.getElementById('custId').value = '';
-      renderCustomers(); renderCustomerDetail();
+      renderCustomers(); renderCustomerDetail(); renderBookings(); renderHomeBookings();
     });
     document.getElementById('resetCustomerBtn').addEventListener('click', () => { document.getElementById('customerForm').reset(); document.getElementById('custId').value = ''; });
 
@@ -1745,7 +2183,10 @@
         <tr>
           <td>${escapeHtml(s.name)}</td>
           <td>${escapeHtml(s.phone || '-')}</td>
-          <td><strong>${escapeHtml(s.pin)}</strong></td>
+          <td>
+            <span class="pin-mask" data-pin-val="${escapeHtml(s.pin)}">••••</span>
+            <button class="btn-mini" type="button" data-toggle-pin-view title="إظهار/إخفاء الرمز" style="min-width:24px; height:22px; padding:0 4px;">👁</button>
+          </td>
           <td>${s.active !== false ? '<span class="pill-status st-open">نشط</span>' : '<span class="pill-status st-closed">موقوف</span>'}</td>
           <td>
             <div class="actions-cell">
@@ -2051,7 +2492,7 @@
         const rem = Math.max(0, Number(r.amount || 0) - Number(r.paid || 0));
         lines.push(`${idx + 1}. ${r.plot} | ${r.hours || 0}س ${r.minutes || 0}د | ${r.irrigationType || 'نهار'} | ${r.zone || 'وادي'} | ${r.crop || 'زرع'} | سعر الساعة ${Number(r.rate || 0).toFixed(2)} | كامل ${Number(r.amount || 0).toFixed(2)} | مقدم ${Number(r.paid || 0).toFixed(2)} | باقي ${rem.toFixed(2)} | دورة ${r.cycle || 1} #${r.indexInCycle || 1} | ${r.closed ? 'منتهي' : 'نشط'}`);
       });
-      return lines.join('\\n');
+      return lines.join('\n');
     }
     document.getElementById('whatsappStatementBtn').addEventListener('click', () => {
       const cust = state.customers.find(c => c.id === state.selectedCustomerId);
@@ -2066,8 +2507,20 @@
       const plotsArr = Array.isArray(cust.plots) && cust.plots.length ? cust.plots.join('، ') : 'غير محدد';
       const custBookings = state.bookings.filter(b => b.customerId === cust.id);
       const custIrr = state.irrigations.filter(i => i.customerId === cust.id);
+      const custMsgs = (state.messages || []).filter(m =>
+        m.recipient === 'الزبون' || m.recipient === 'الجميع' || m.sender === cust.name
+      );
       const nowStr = new Date().toISOString().slice(0, 16).replace('T', ' ');
       const statusText = `${cust.isSupervisor ? 'مشرف' : 'زبون'}${cust.exempt ? ' — معفي من الرسوم' : ' — خاضع للحساب'}`;
+      const custPin = getCustomerPin(cust);
+
+      const bookingAmtSum = custBookings.reduce((s, b) => s + Number(b.amount || 0), 0);
+      const bookingAdvSum = custBookings.reduce((s, b) => s + Number(b.advance || 0), 0);
+      const bookingRemSum = Math.max(0, bookingAmtSum - bookingAdvSum);
+
+      const irrAmtSum = custIrr.reduce((s, r) => s + Number(r.amount || 0), 0);
+      const irrPaidSum = custIrr.reduce((s, r) => s + Number(r.paid || 0), 0);
+      const irrRemSum = Math.max(0, irrAmtSum - irrPaidSum);
 
       const bookingsRowsHtml = custBookings.length
         ? custBookings.map((b, idx) => {
@@ -2082,7 +2535,13 @@
               <td>${adv.toFixed(2)}</td>
               <td>${rem.toFixed(2)}</td>
             </tr>`;
-          }).join('')
+          }).join('') +
+          `<tr style="font-weight:800; background:#f1f5f9;">
+            <td colspan="3">إجمالي الحجوزات</td>
+            <td>${bookingAmtSum.toFixed(2)}</td>
+            <td>${bookingAdvSum.toFixed(2)}</td>
+            <td>${bookingRemSum.toFixed(2)}</td>
+          </tr>`
         : '<tr><td colspan="6">لا توجد حجوزات مسجلة لهذا الزبون</td></tr>';
 
       const irrRowsHtml = custIrr.length
@@ -2108,7 +2567,15 @@
               <td>دورة ${r.cycle || 1} #${r.indexInCycle || 1}</td>
               <td>${r.closed ? 'منتهي' : (r.status || 'نشط')}</td>
             </tr>`;
-          }).join('')
+          }).join('') +
+          `<tr style="font-weight:800; background:#f1f5f9;">
+            <td colspan="7">إجمالي سجل الري</td>
+            <td>-</td>
+            <td>${irrAmtSum.toFixed(2)}</td>
+            <td>${irrPaidSum.toFixed(2)}</td>
+            <td>${irrRemSum.toFixed(2)}</td>
+            <td colspan="2">${custIrr.length} رية</td>
+          </tr>`
         : '<tr><td colspan="13">لا توجد ريات مسجلة لهذا الزبون</td></tr>';
 
       const plotNames = [...new Set([...(cust.plots || []), ...custIrr.map(r => r.plot).filter(Boolean)])];
@@ -2132,30 +2599,66 @@
           }).join('')
         : '<tr><td colspan="6">لا توجد دورات أحوال</td></tr>';
 
+      const msgsHtml = custMsgs.length
+        ? custMsgs.slice(-10).map(m => `
+            <tr>
+              <td>${escapeHtml(m.time || '-')}</td>
+              <td>${escapeHtml(m.sender || '-')}</td>
+              <td>${escapeHtml(m.recipient || '-')}</td>
+              <td style="text-align:right;">${escapeHtml(m.text || '')}</td>
+            </tr>
+          `).join('')
+        : '<tr><td colspan="4">لا توجد مراسلات مرتبطة بهذا الكشف</td></tr>';
+
       return `
         <div class="stmt-header">
           <div>
-            <h1>كشف حساب تفصيلي — ${escapeHtml(cust.name)}</h1>
+            <h1>كشف حساب تفصيلي كامل — ${escapeHtml(cust.name)}</h1>
             <div class="stmt-meta">
               <strong>منظومة محمد ناجي الغزالي</strong> — شعب القيل ووديانها<br/>
-              رقم الهاتف: ${escapeHtml(cust.phone || '-')} | الصفة والحالة: ${escapeHtml(statusText)}<br/>
+              رقم الهاتف: ${escapeHtml(cust.phone || '-')} | رمز الزبون: ${escapeHtml(custPin)}<br/>
+              الصفة والحالة: ${escapeHtml(statusText)}<br/>
               الأحوال المسجلة: ${escapeHtml(plotsArr)}
             </div>
           </div>
           <div class="stmt-meta" style="text-align:left;">
             تاريخ التصدير: ${escapeHtml(nowStr)}<br/>
-            معرّف الملف: ${escapeHtml(cust.id)}
+            معرّف الملف: ${escapeHtml(cust.id)}<br/>
+            عدد الحجوزات: ${custBookings.length} | عدد الريات: ${custIrr.length}
           </div>
         </div>
 
         <div class="stmt-grid">
           <div class="stmt-box"><span>المبلغ المقدم الأساسي</span><strong>${Number(cust.advance || 0).toFixed(2)}</strong></div>
-          <div class="stmt-box"><span>إجمالي المبالغ</span><strong>${t.totalAmount.toFixed(2)}</strong></div>
+          <div class="stmt-box"><span>إجمالي المبالغ (حجوزات + ري)</span><strong>${t.totalAmount.toFixed(2)}</strong></div>
           <div class="stmt-box"><span>إجمالي المدفوع / المقدم</span><strong>${t.totalPaid.toFixed(2)}</strong></div>
           <div class="stmt-box"><span>المتبقي النهائي</span><strong>${t.remaining.toFixed(2)}</strong></div>
           <div class="stmt-box"><span>عدد الريات</span><strong>${t.irrCount}</strong></div>
           <div class="stmt-box"><span>إجمالي الساعات</span><strong>${t.totalHours.toFixed(2)}</strong></div>
         </div>
+        <div class="stmt-carried-banner">
+          ملخص الفصل المالي: إجمالي الحجوزات ${bookingAmtSum.toFixed(2)} (متبقي ${bookingRemSum.toFixed(2)}) | إجمالي سجل الري ${irrAmtSum.toFixed(2)} (متبقي ${irrRemSum.toFixed(2)}) | الحالة: ${escapeHtml(statusText)}
+        </div>
+
+        <div class="stmt-section-title">جدول الجملة</div>
+        <table class="stmt-table">
+          <thead>
+            <tr>
+              <th>إجمالي الأحواض/الريات</th>
+              <th>إجمالي المبالغ</th>
+              <th>إجمالي المقدم/المدفوع</th>
+              <th>إجمالي المتبقي</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>${t.irrCount}</td>
+              <td>${t.totalAmount.toFixed(2)}</td>
+              <td>${t.totalPaid.toFixed(2)}</td>
+              <td>${t.remaining.toFixed(2)}</td>
+            </tr>
+          </tbody>
+        </table>
 
         <div class="stmt-section-title">ملخص دورات الأحوال (السيكل)</div>
         <table class="stmt-table">
@@ -2209,9 +2712,22 @@
           <tbody>${irrRowsHtml}</tbody>
         </table>
 
+        <div class="stmt-section-title">المراسلات العامة المرتبطة بالكشف</div>
+        <table class="stmt-table">
+          <thead>
+            <tr>
+              <th>الوقت</th>
+              <th>المرسل</th>
+              <th>إلى</th>
+              <th>الرسالة</th>
+            </tr>
+          </thead>
+          <tbody>${msgsHtml}</tbody>
+        </table>
+
         <div class="stmt-footer">
-          <span>كشف خاص بالزبون: ${escapeHtml(cust.name)}</span>
-          <span>لا يتضمن أي بيانات لزبائن آخرين أو سجلات مراجعة المالك</span>
+          <span>كشف خاص بالزبون: ${escapeHtml(cust.name)} (${escapeHtml(cust.phone || '-')})</span>
+          <span>معزول بالكامل عن بيانات الزبائن الآخرين وسجلات المراجعة</span>
         </div>
       `;
     }
@@ -2227,16 +2743,69 @@
     }
     window.addEventListener('afterprint', cleanupCustomerPrintMode);
     document.getElementById('exportPdfBtn').addEventListener('click', () => {
-      const cust = state.customers.find(c => c.id === state.selectedCustomerId);
-      const layer = document.getElementById('printStatementLayer');
-      if (!cust || !layer) return;
-      addAudit('تصدير PDF', `تم تصدير كشف حساب الزبون ${cust.name}`);
-      layer.innerHTML = buildCustomerPrintHtml(cust);
-      layer.classList.remove('hidden');
-      layer.setAttribute('aria-hidden', 'false');
-      document.body.classList.add('printing-customer-statement');
-      window.print();
-      setTimeout(cleanupCustomerPrintMode, 1500);
+      let targetId = state.selectedCustomerId;
+      if (!targetId) {
+        try {
+          const sess = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+          if (sess && sess.customerId) targetId = sess.customerId;
+        } catch {}
+      }
+      const cust = state.customers.find(c => c.id === targetId);
+      if (!cust) return;
+      if (currentRole === 'owner') {
+        addAudit('تصدير PDF', `تم تصدير كشف حساب الزبون ${cust.name}`);
+      }
+      const bodyHtml = buildCustomerPrintHtml(cust);
+      const safeName = String(cust.name || 'زبون').replace(/[\/:*?"<>|]/g, '-').trim();
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const fileName = `كشف-${safeName}-${dateStr}.pdf`;
+
+      const container = document.createElement('div');
+      container.dir = 'rtl';
+      container.style.cssText = 'font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif; background: #fff; color: #0f2922; padding: 14px; font-size: 12px; width: 100%; direction: rtl;';
+      container.innerHTML = `
+        <style>
+          .stmt-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0f766e; padding-bottom: 10px; margin-bottom: 14px; gap: 12px; }
+          .stmt-header h1 { margin: 0 0 4px; font-size: 18px; color: #0f766e; }
+          .stmt-meta { font-size: 11.5px; color: #334155; line-height: 1.7; }
+          .stmt-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+          .stmt-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; background: #f8fafc; page-break-inside: avoid; }
+          .stmt-box span { display: block; font-size: 10.5px; color: #475569; }
+          .stmt-box strong { font-size: 13.5px; color: #0f2922; }
+          .stmt-carried-banner { background: #fffbeb; border: 1px solid #f59e0b; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; font-size: 11px; color: #78350f; font-weight: 700; }
+          .stmt-section-title { margin: 12px 0 6px; font-size: 13.5px; font-weight: 800; color: #115e59; border-right: 4px solid #0f766e; padding-right: 8px; page-break-after: avoid; }
+          .stmt-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 10px; }
+          .stmt-table tr { page-break-inside: avoid; }
+          .stmt-table th, .stmt-table td { border: 1px solid #94a3b8; padding: 4px 5px; text-align: center; white-space: normal; word-break: break-word; }
+          .stmt-table th { background: #dff0ea; color: #0f2922; }
+          .stmt-footer { margin-top: 12px; padding-top: 8px; border-top: 1px dashed #94a3b8; font-size: 10.5px; color: #475569; display: flex; justify-content: space-between; page-break-inside: avoid; }
+        </style>
+        ${bodyHtml}
+      `;
+
+      const btn = document.getElementById('exportPdfBtn');
+      const oldText = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = 'جاري إنشاء PDF...'; }
+
+      if (window.html2pdf) {
+        const opt = {
+          margin: [8, 8, 8, 8],
+          filename: fileName,
+          image: { type: 'jpeg', quality: 0.96 },
+          html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+          pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+        };
+        window.html2pdf().set(opt).from(container).save().then(() => {
+          if (btn) { btn.disabled = false; btn.textContent = oldText; }
+        }).catch(() => {
+          if (btn) { btn.disabled = false; btn.textContent = oldText; }
+          alert('تعذر إنشاء PDF مباشرة؛ تأكد من اتصال الإنترنت لتحميل مكتبة html2pdf.');
+        });
+      } else {
+        if (btn) { btn.disabled = false; btn.textContent = oldText; }
+        alert('مكتبة html2pdf غير محملة. تأكد من اتصال الإنترنت ثم أعد المحاولة.');
+      }
     });
 
     document.getElementById('bookingCustomerId')?.addEventListener('change', e => {
@@ -2258,8 +2827,15 @@
     document.getElementById('custFilterSelect')?.addEventListener('change', renderCustomers);
     if (!state.selectedCustomerId && state.customers.length > 0) state.selectedCustomerId = state.customers[0].id;
     renderCustomers(); renderCustomerDetail(); renderBookings(); renderHomeBookings(); renderMessages(); renderAudit(); renderSupervisors();
-    setCloudStatus(false, 'وضع محلي — اضغط مزامنة الآن');
-    pullCloudState();
+    if (isCloudEnabled() && getCloudApiUrl()) {
+      setCloudStatus(true, 'جاري الاتصال مباشرة مع Firebase...');
+      pullCloudState();
+    } else if (!getCloudApiUrl()) {
+      setCloudStatus(false, 'أدخل رابط Firebase من إعداد السحابة');
+    } else {
+      localStorage.setItem('almanzoomah_pending_sync_v23', '0');
+      setCloudStatus(false, 'متوقفة (حفظ محلي فقط)');
+    }
 
     document.getElementById('jumpBookingsTabBtn')?.addEventListener('click', () => {
       document.querySelector('.tab-btn[data-tab="bookings"]')?.click();
@@ -2272,8 +2848,12 @@
     });
     const cloudModal = document.getElementById('cloudModal');
     document.getElementById('openCloudConfigBtn')?.addEventListener('click', () => {
+      const enCb = document.getElementById('cfgCloudEnabled');
+      if (enCb) enCb.checked = isCloudEnabled();
       document.getElementById('cfgCloudRoom').value = localStorage.getItem(CLOUD_ROOM_KEY) || CLOUD_ROOM_ID;
-      document.getElementById('cfgCloudUrl').value = normalizeFirebaseBaseUrl(localStorage.getItem(CLOUD_URL_KEY) || CLOUD_API_URL);
+      const workerInp = document.getElementById('cfgCloudWorkerUrl');
+      if (workerInp) workerInp.value = localStorage.getItem(CLOUD_WORKER_KEY) || DEFAULT_CLOUD_WORKER_URL;
+      document.getElementById('cfgCloudUrl').value = getLegacyFbCfg().databaseURL || normalizeFirebaseBaseUrl(localStorage.getItem(CLOUD_URL_KEY) || DEFAULT_FIREBASE_URL);
       document.getElementById('cfgCloudToken').value = localStorage.getItem(CLOUD_TOKEN_KEY) || CLOUD_SYNC_TOKEN;
       cloudModal.classList.remove('hidden');
     });
@@ -2281,19 +2861,29 @@
     document.getElementById('cancelCloudModal')?.addEventListener('click', () => cloudModal.classList.add('hidden'));
     document.getElementById('saveCloudConfigBtn')?.addEventListener('click', async () => {
       const rm = document.getElementById('cfgCloudRoom').value.trim() || 'alghazali-main';
-      const u = normalizeFirebaseBaseUrl(document.getElementById('cfgCloudUrl').value.trim());
+      const u = normalizeFirebaseBaseUrl(document.getElementById('cfgCloudUrl').value.trim()) || DEFAULT_FIREBASE_URL;
       const tk = document.getElementById('cfgCloudToken').value.trim();
+      const enCb = document.getElementById('cfgCloudEnabled');
+      const enabledVal = Boolean(enCb && enCb.checked);
+      localStorage.setItem(CLOUD_ENABLED_KEY, enabledVal ? '1' : '0');
       localStorage.setItem(CLOUD_ROOM_KEY, rm);
+      localStorage.removeItem(CLOUD_WORKER_KEY);
       localStorage.setItem(CLOUD_URL_KEY, u);
+      localStorage.setItem(LEGACY_FB_CFG_KEY, JSON.stringify({ ...getLegacyFbCfg(), databaseURL: u }));
       localStorage.setItem(CLOUD_TOKEN_KEY, tk);
+      localStorage.setItem(CLOUD_UPDATED_KEY, '0');
       cloudModal.classList.add('hidden');
-      location.reload();
+      if (enabledVal && u) {
+        setCloudStatus(true, 'جاري الاتصال مباشرة مع Firebase...');
+        await pullCloudState();
+        await pushCloudState();
+      } else {
+        setCloudStatus(false, 'متوقفة (حفظ محلي فقط)');
+      }
     });
-    if (CLOUD_API_URL) {
-      setInterval(() => {
-        if (document.visibilityState === 'visible') pullCloudState();
-      }, 15000);
-    }
+    setInterval(() => {
+      if (document.visibilityState === 'visible' && isCloudEnabled() && getCloudApiUrl()) pullCloudState();
+    }, 15000);
     document.getElementById('messageForm')?.addEventListener('submit', e => {
       e.preventDefault();
       const recipient = document.getElementById('msgRecipient').value;
@@ -2455,5 +3045,299 @@
     })();
   </script>
   <div id="printStatementLayer" class="hidden" aria-hidden="true"></div>
+
+  <script>
+    (function () {
+      const PAGE_META = {
+        'customers': 'الصفحة النشطة: قائمة الزبائن (عرض مستقل)',
+        'customer-form': 'الصفحة النشطة: إضافة / تعديل زبون',
+        'customer-detail': 'الصفحة النشطة: ملف الزبون والري والسيكل',
+        'bookings': 'الصفحة النشطة: الحجوزات',
+        'messages': 'الصفحة النشطة: المراسلات',
+        'supervisors': 'الصفحة النشطة: إدارة المشرفين',
+        'audit': 'الصفحة النشطة: سجل مراجعة المالك والأمان'
+      };
+
+      function activateIsolatedPage(pageKey) {
+        const isCustomerRole = (typeof currentRole !== 'undefined' && currentRole === 'customer');
+        if (isCustomerRole) {
+          pageKey = 'customer-detail';
+        }
+        const isOwner = (typeof currentRole !== 'undefined' && currentRole === 'owner');
+        const isSupervisor = (typeof currentRole !== 'undefined' && currentRole === 'supervisor');
+        if (!isOwner && (pageKey === 'customer-form' || pageKey === 'supervisors')) {
+          pageKey = 'bookings';
+        }
+        if (!isOwner && !isSupervisor && pageKey === 'audit') {
+          pageKey = 'customer-detail';
+        }
+
+        // Hide all main tabs first
+        ['customers', 'bookings', 'messages', 'audit'].forEach(t => {
+          const sec = document.getElementById('tab-' + t);
+          if (sec) sec.classList.toggle('hidden', t !== (pageKey.startsWith('customer') ? 'customers' : pageKey));
+        });
+
+        // Inside tab-customers, strictly isolate ONE thing at a time
+        const custFormCard = document.getElementById('customerFormCard');
+        const custListCard = document.getElementById('customersListCard');
+        const homeBookingsCard = document.getElementById('homeBookingsCard');
+        const custDetailCard = document.getElementById('customerDetailCard');
+
+        [custFormCard, custListCard, homeBookingsCard, custDetailCard].forEach(el => {
+          if (el) el.classList.add('page-sub-hidden');
+        });
+
+        if (pageKey === 'customers') {
+          if (custListCard) custListCard.classList.remove('page-sub-hidden');
+        } else if (pageKey === 'customer-form') {
+          if (custFormCard) custFormCard.classList.remove('page-sub-hidden');
+        } else if (pageKey === 'customer-detail') {
+          if (custDetailCard) {
+            custDetailCard.classList.remove('page-sub-hidden');
+            custDetailCard.classList.remove('hidden');
+          }
+          if (typeof renderCustomerDetail === 'function') renderCustomerDetail();
+        }
+
+        // Inside tab-audit, strictly isolate supervisors vs audit/security (only when triggered by audit button)
+        const auditSection = document.getElementById('tab-audit');
+        if (auditSection && pageKey === 'supervisors') {
+          const cards = auditSection.querySelectorAll(':scope > .card');
+          cards.forEach((card, idx) => {
+            card.classList.toggle('page-sub-hidden', idx !== 1);
+          });
+        } else if (auditSection && pageKey === 'audit') {
+          const cards = auditSection.querySelectorAll(':scope > .card');
+          cards.forEach((card, idx) => {
+            card.classList.toggle('page-sub-hidden', idx === 1);
+          });
+        }
+
+        // Update dock active state & title
+        document.querySelectorAll('#iconDock .icon-launch-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.page === pageKey);
+        });
+        const titleEl = document.getElementById('activePageTitle');
+        if (titleEl) {
+          titleEl.textContent = PAGE_META[pageKey] || 'الصفحة النشطة';
+        }
+      }
+
+      document.getElementById('iconDock')?.addEventListener('click', e => {
+        const btn = e.target.closest('.icon-launch-btn[data-page]');
+        if (!btn) return;
+        activateIsolatedPage(btn.dataset.page);
+      });
+
+      // Keep top nav tabs synced with isolated mode (audit is only reachable via review button)
+      document.querySelectorAll('.nav-tabs .tab-btn[data-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tab = btn.dataset.tab;
+          if (tab === 'audit') return;
+          setTimeout(() => activateIsolatedPage(tab), 0);
+        });
+      });
+
+      // Open customer icon jumps directly to isolated customer-detail page
+      document.addEventListener('click', e => {
+        if (e.target.closest('[data-open-customer]')) {
+          setTimeout(() => activateIsolatedPage('customer-detail'), 20);
+        }
+      });
+
+
+      document.getElementById('backToIconsBtn')?.addEventListener('click', () => {
+        const isCustomerRole = (typeof currentRole !== 'undefined' && currentRole === 'customer');
+        if (!isCustomerRole) {
+          activateIsolatedPage('customers');
+        }
+        const dock = document.getElementById('pageFocusStrip') || document.getElementById('iconDock');
+        if (dock) {
+          dock.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      });
+
+
+      // v26: PIN reveal/hide toggle
+      document.addEventListener('click', e => {
+        const btn = e.target.closest('[data-toggle-pin-view]');
+        if (!btn) return;
+        const span = btn.parentElement?.querySelector('.pin-mask');
+        if (!span) return;
+        const isMasked = span.textContent === '••••';
+        span.textContent = isMasked ? (span.dataset.pinVal || '••••') : '••••';
+      });
+
+      // v26: JSON Backup Export / Import
+      document.getElementById('exportJsonBtn')?.addEventListener('click', () => {
+        const bundle = {
+          version: 'v26',
+          exportedAt: new Date().toISOString(),
+          room: localStorage.getItem('almanzoomah_cloud_room_v23') || 'alghazali-main',
+          state,
+          pins: typeof loadCustomerPasses === 'function' ? loadCustomerPasses() : {}
+        };
+        const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `manzoomah-v26-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        if (typeof addAudit === 'function') addAudit('تصدير نسخة احتياطية', 'تم تصدير ملف JSON للنظام والرموز.');
+      });
+
+      const importInp = document.getElementById('importJsonInput');
+      document.getElementById('importJsonBtn')?.addEventListener('click', () => importInp?.click());
+      importInp?.addEventListener('change', async e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          const incomingState = parsed.state || parsed;
+          if (!incomingState || !Array.isArray(incomingState.customers)) {
+            alert('ملف النسخة الاحتياطية غير صالح.');
+            return;
+          }
+          if (!confirm('سيتم استبدال البيانات الحالية بمحتوى النسخة الاحتياطية. هل تريد المتابعة؟')) return;
+          state = {
+            customers: incomingState.customers,
+            bookings: Array.isArray(incomingState.bookings) ? incomingState.bookings : [],
+            irrigations: Array.isArray(incomingState.irrigations) ? incomingState.irrigations : [],
+            messages: Array.isArray(incomingState.messages) ? incomingState.messages : [],
+            audits: Array.isArray(incomingState.audits) ? incomingState.audits : [],
+            irrigationMatrix: typeof mergeIrrigationMatrix === 'function' ? mergeIrrigationMatrix(incomingState.irrigationMatrix) : (incomingState.irrigationMatrix || {}),
+            selectedCustomerId: incomingState.selectedCustomerId || (incomingState.customers[0]?.id ?? null),
+            supervisors: Array.isArray(incomingState.supervisors) ? incomingState.supervisors : []
+          };
+          if (parsed.pins && typeof parsed.pins === 'object' && typeof saveCustomerPasses === 'function') {
+            saveCustomerPasses(parsed.pins);
+          }
+          saveState();
+          if (typeof addAudit === 'function') addAudit('استيراد نسخة احتياطية', `تم استيراد ${file.name}`);
+          renderCustomers(); renderCustomerDetail(); renderBookings(); renderHomeBookings(); renderMessages(); renderAudit(); renderSupervisors();
+          alert('تم استيراد النسخة الاحتياطية بنجاح.');
+        } catch {
+          alert('تعذر قراءة ملف JSON.');
+        } finally {
+          e.target.value = '';
+        }
+      });
+
+      // v26: Dirty-form guard when switching isolated pages
+      function hasUnsavedFormDraft() {
+        const custName = document.getElementById('custName')?.value.trim();
+        const bookAmt = document.getElementById('bookingAmount')?.value.trim();
+        const msgTxt = document.getElementById('msgText')?.value.trim();
+        return Boolean(custName || bookAmt || msgTxt);
+      }
+      const dockEl = document.getElementById('iconDock');
+      if (dockEl) {
+        dockEl.addEventListener('click', e => {
+          const btn = e.target.closest('.icon-launch-btn[data-page]');
+          if (!btn) return;
+          if (hasUnsavedFormDraft() && !confirm('يوجد نص غير محفوظ في أحد النماذج. هل تريد الانتقال رغم ذلك؟')) {
+            e.stopImmediatePropagation();
+          }
+        }, true);
+      }
+
+      // v26: Pending sync badge indicator
+      function refreshPendingSyncBadge() {
+        const hasUrl = Boolean((localStorage.getItem('almanzoomah_cloud_url_v19') || '').trim());
+        const enabled = localStorage.getItem('almanzoomah_cloud_enabled_v26') === '1' || (localStorage.getItem('almanzoomah_cloud_enabled_v26') !== '0' && hasUrl);
+        const bar = document.getElementById('cloudSyncBar');
+        const txt = document.getElementById('cloudStatusText');
+        if (!bar || !txt) return;
+        if (!enabled || !hasUrl) {
+          bar.classList.remove('pending');
+          bar.classList.add('offline');
+          return;
+        }
+        const pending = localStorage.getItem('almanzoomah_pending_sync_v23') === '1';
+        bar.classList.toggle('pending', pending && !bar.classList.contains('offline'));
+        if (pending && !txt.textContent.includes('(بانتظار الرفع)')) {
+          txt.textContent += ' (بانتظار الرفع)';
+        }
+      }
+      setInterval(refreshPendingSyncBadge, 2500);
+
+      // Initial isolated state after load
+      // Keep audit section hidden on load & navigation unless explicitly clicked via review button
+      let auditUnlockedByButton = false;
+      const auditBtnEl = document.querySelector('#iconDock .icon-launch-btn[data-page="audit"]');
+      if (auditBtnEl) {
+        auditBtnEl.addEventListener('click', () => {
+          if (typeof currentRole !== 'undefined' && currentRole === 'customer') return;
+          auditUnlockedByButton = true;
+          const sec = document.getElementById('tab-audit');
+          if (sec) sec.classList.remove('hidden');
+          if (typeof renderAudit === 'function') renderAudit();
+        });
+      }
+      document.getElementById('iconDock')?.addEventListener('click', e => {
+        const btn = e.target.closest('.icon-launch-btn[data-page]');
+        if (!btn) return;
+        if (btn.dataset.page !== 'audit') {
+          auditUnlockedByButton = false;
+          const sec = document.getElementById('tab-audit');
+          if (sec) sec.classList.add('hidden');
+        }
+      }, true);
+
+
+      function setCustomerFocusMode(enabled) {
+        document.body.classList.toggle('customer-focus-mode', Boolean(enabled));
+        const titleEl = document.getElementById('detailCustomerTitle');
+        const focusTitleEl = document.getElementById('focusCustomerTitle');
+        if (enabled && titleEl && focusTitleEl) {
+          focusTitleEl.textContent = titleEl.textContent || 'ملف الزبون';
+        }
+      }
+
+      const origActivateIsolatedPage = activateIsolatedPage;
+      activateIsolatedPage = function(pageKey) {
+        origActivateIsolatedPage(pageKey);
+        const isCustomerRole = (typeof currentRole !== 'undefined' && currentRole === 'customer');
+        setCustomerFocusMode(pageKey === 'customer-detail' || isCustomerRole);
+      };
+
+      document.getElementById('focusBackBtn')?.addEventListener('click', () => {
+        setCustomerFocusMode(false);
+        const isCustomerRole = (typeof currentRole !== 'undefined' && currentRole === 'customer');
+        if (!isCustomerRole) {
+          activateIsolatedPage('customers');
+        }
+      });
+
+      document.getElementById('focusLogoutBtn')?.addEventListener('click', () => {
+        setCustomerFocusMode(false);
+        document.getElementById('logoutBtn')?.click();
+      });
+
+      document.getElementById('closeDetailBtn')?.addEventListener('click', () => {
+        setCustomerFocusMode(false);
+      });
+
+      document.addEventListener('click', e => {
+        if (e.target.closest('[data-open-customer]')) {
+          setTimeout(() => {
+            if (typeof renderCustomerDetail === 'function') renderCustomerDetail();
+            setCustomerFocusMode(true);
+          }, 30);
+        }
+      });
+
+      setTimeout(() => {
+        const sec = document.getElementById('tab-audit');
+        if (sec && !auditUnlockedByButton) sec.classList.add('hidden');
+        const isCustomerRole = (typeof currentRole !== 'undefined' && currentRole === 'customer');
+        activateIsolatedPage(isCustomerRole ? 'customer-detail' : 'customers');
+      }, 120);
+    })();
+  </script>
+
 </body>
 </html>
