@@ -1075,7 +1075,8 @@
     const DEFAULT_PASS = '1234';
     const CLOUD_URL_KEY = 'almanzoomah_cloud_url_v19';
     const CLOUD_WORKER_KEY = 'almanzoomah_cloud_worker_url_v26';
-    const DEFAULT_CLOUD_WORKER_URL = 'https://YOUR-WORKER.workers.dev';
+    const DEFAULT_CLOUD_WORKER_URL = '';
+    const DEFAULT_FIREBASE_URL = 'https://almanzomah-74b98-default-rtdb.firebaseio.com';
     const CLOUD_TOKEN_KEY = 'almanzoomah_cloud_token_v19';
     const CLOUD_ROOM_KEY = 'almanzoomah_cloud_room_v23';
     const SUP_PASS_KEY = 'almanzoomah_supervisor_pass_v19';
@@ -2591,7 +2592,7 @@
       const u = normalizeFirebaseBaseUrl(document.getElementById('cfgCloudUrl').value.trim());
       const tk = document.getElementById('cfgCloudToken').value.trim();
       const enCb = document.getElementById('cfgCloudEnabled');
-      const hasEndpoint = Boolean((wk && !wk.includes('YOUR-WORKER.workers.dev')) || u);
+      const effectiveFirebase = u || 'https://almanzomah-74b98-default-rtdb.firebaseio.com'; const hasEndpoint = Boolean((wk && !wk.includes('YOUR-WORKER.workers.dev')) || effectiveFirebase);
       const enabledVal = (enCb && enCb.checked) || hasEndpoint;
       localStorage.setItem(CLOUD_ENABLED_KEY, enabledVal ? '1' : '0');
       localStorage.setItem(CLOUD_ROOM_KEY, rm);
