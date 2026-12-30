@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>منظومة محمد ناجي الغزالي — النسخة 26 (صفحات معزولة — بروفيشنال)</title>
+  <title>منظومة محمد ناجي الغزالي — النسخة 26 (سحابة متوقفة / محلي)</title>
   <style>
     :root {
       --bg: #eef4f1;
@@ -996,6 +996,10 @@
         <button class="btn-mini" id="closeCloudModal" type="button">✕</button>
       </div>
       <div style="display:flex; flex-direction:column; gap:10px;">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; background:#f8fafc; border:1px solid #cbd5e1; padding:8px 10px; border-radius:8px;">
+          <input type="checkbox" id="cfgCloudEnabled" style="width:auto;" />
+          <span>تفعيل المزامنة السحابية مع Firebase (أوقفها للعمل المحلي فقط)</span>
+        </label>
         <div>
           <label>معرّف الغرفة في Firebase (rooms/&lt;room&gt;)</label>
           <input type="text" id="cfgCloudRoom" placeholder="مثال: alghazali-main" />
@@ -1073,6 +1077,11 @@
     const CLOUD_ROOM_KEY = 'almanzoomah_cloud_room_v23';
     const SUP_PASS_KEY = 'almanzoomah_supervisor_pass_v19';
     const DEFAULT_SUP_PASS = '2222';
+    const CLOUD_ENABLED_KEY = 'almanzoomah_cloud_enabled_v26';
+    function isCloudEnabled() {
+      const v = localStorage.getItem(CLOUD_ENABLED_KEY);
+      return v === '1' || v === 'true';
+    }
     const CLOUD_API_URL = (localStorage.getItem(CLOUD_URL_KEY) || '').trim();
     const CLOUD_SYNC_TOKEN = (localStorage.getItem(CLOUD_TOKEN_KEY) || '').trim();
     const CLOUD_ROOM_ID = (localStorage.getItem(CLOUD_ROOM_KEY) || 'alghazali-main').trim();
@@ -1176,6 +1185,11 @@
     }
 
     async function pushCloudState() {
+      if (!isCloudEnabled()) {
+        localStorage.setItem('almanzoomah_pending_sync_v23', '0');
+        setCloudStatus(false, 'متوقفة (حفظ محلي فقط)');
+        return false;
+      }
       const endpoint = buildFirebaseRoomUrl(true);
       if (!endpoint) {
         setCloudStatus(false, 'أدخل رابط Firebase Realtime Database من إعداد السحابة');
@@ -1215,6 +1229,10 @@
     }
 
     async function pullCloudState() {
+      if (!isCloudEnabled()) {
+        setCloudStatus(false, 'متوقفة (حفظ محلي فقط)');
+        return false;
+      }
       const endpoint = buildFirebaseRoomUrl(false);
       if (!endpoint) {
         setCloudStatus(false, 'أدخل رابط Firebase Realtime Database من إعداد السحابة');
@@ -2205,7 +2223,7 @@
         const rem = Math.max(0, Number(r.amount || 0) - Number(r.paid || 0));
         lines.push(`${idx + 1}. ${r.plot} | ${r.hours || 0}س ${r.minutes || 0}د | ${r.irrigationType || 'نهار'} | ${r.zone || 'وادي'} | ${r.crop || 'زرع'} | سعر الساعة ${Number(r.rate || 0).toFixed(2)} | كامل ${Number(r.amount || 0).toFixed(2)} | مقدم ${Number(r.paid || 0).toFixed(2)} | باقي ${rem.toFixed(2)} | دورة ${r.cycle || 1} #${r.indexInCycle || 1} | ${r.closed ? 'منتهي' : 'نشط'}`);
       });
-      return lines.join('\\n');
+      return lines.join('\n');
     }
     document.getElementById('whatsappStatementBtn').addEventListener('click', () => {
       const cust = state.customers.find(c => c.id === state.selectedCustomerId);
@@ -2473,8 +2491,10 @@
       layer.classList.remove('hidden');
       layer.setAttribute('aria-hidden', 'false');
       document.body.classList.add('printing-customer-statement');
-      window.print();
-      setTimeout(cleanupCustomerPrintMode, 2000);
+      requestAnimationFrame(() => {
+        window.print();
+        setTimeout(cleanupCustomerPrintMode, 1500);
+      });
     });
 
     document.getElementById('bookingCustomerId')?.addEventListener('change', e => {
@@ -2496,8 +2516,13 @@
     document.getElementById('custFilterSelect')?.addEventListener('change', renderCustomers);
     if (!state.selectedCustomerId && state.customers.length > 0) state.selectedCustomerId = state.customers[0].id;
     renderCustomers(); renderCustomerDetail(); renderBookings(); renderHomeBookings(); renderMessages(); renderAudit(); renderSupervisors();
-    setCloudStatus(false, 'وضع محلي — اضغط مزامنة الآن');
-    pullCloudState();
+    if (isCloudEnabled()) {
+      setCloudStatus(false, 'وضع محلي — اضغط مزامنة الآن');
+      pullCloudState();
+    } else {
+      localStorage.setItem('almanzoomah_pending_sync_v23', '0');
+      setCloudStatus(false, 'متوقفة (حفظ محلي فقط)');
+    }
 
     document.getElementById('jumpBookingsTabBtn')?.addEventListener('click', () => {
       document.querySelector('.tab-btn[data-tab="bookings"]')?.click();
@@ -2510,6 +2535,8 @@
     });
     const cloudModal = document.getElementById('cloudModal');
     document.getElementById('openCloudConfigBtn')?.addEventListener('click', () => {
+      const enCb = document.getElementById('cfgCloudEnabled');
+      if (enCb) enCb.checked = isCloudEnabled();
       document.getElementById('cfgCloudRoom').value = localStorage.getItem(CLOUD_ROOM_KEY) || CLOUD_ROOM_ID;
       document.getElementById('cfgCloudUrl').value = normalizeFirebaseBaseUrl(localStorage.getItem(CLOUD_URL_KEY) || CLOUD_API_URL);
       document.getElementById('cfgCloudToken').value = localStorage.getItem(CLOUD_TOKEN_KEY) || CLOUD_SYNC_TOKEN;
@@ -2521,15 +2548,17 @@
       const rm = document.getElementById('cfgCloudRoom').value.trim() || 'alghazali-main';
       const u = normalizeFirebaseBaseUrl(document.getElementById('cfgCloudUrl').value.trim());
       const tk = document.getElementById('cfgCloudToken').value.trim();
+      const enCb = document.getElementById('cfgCloudEnabled');
+      localStorage.setItem(CLOUD_ENABLED_KEY, enCb && enCb.checked ? '1' : '0');
       localStorage.setItem(CLOUD_ROOM_KEY, rm);
       localStorage.setItem(CLOUD_URL_KEY, u);
       localStorage.setItem(CLOUD_TOKEN_KEY, tk);
       cloudModal.classList.add('hidden');
       location.reload();
     });
-    if (CLOUD_API_URL) {
+    if (CLOUD_API_URL && isCloudEnabled()) {
       setInterval(() => {
-        if (document.visibilityState === 'visible') pullCloudState();
+        if (document.visibilityState === 'visible' && isCloudEnabled()) pullCloudState();
       }, 15000);
     }
     document.getElementById('messageForm')?.addEventListener('submit', e => {
@@ -2889,10 +2918,19 @@
 
       // v26: Pending sync badge indicator
       function refreshPendingSyncBadge() {
-        const pending = localStorage.getItem('almanzoomah_pending_sync_v23') === '1';
+        const enabled = localStorage.getItem('almanzoomah_cloud_enabled_v26') === '1';
         const bar = document.getElementById('cloudSyncBar');
         const txt = document.getElementById('cloudStatusText');
         if (!bar || !txt) return;
+        if (!enabled) {
+          bar.classList.remove('pending');
+          bar.classList.add('offline');
+          if (!txt.textContent.includes('متوقفة')) {
+            txt.textContent = 'السحابة: متوقفة (حفظ محلي فقط)';
+          }
+          return;
+        }
+        const pending = localStorage.getItem('almanzoomah_pending_sync_v23') === '1';
         bar.classList.toggle('pending', pending && !bar.classList.contains('offline'));
         if (pending && !txt.textContent.includes('(بانتظار الرفع)')) {
           txt.textContent += ' (بانتظار الرفع)';
