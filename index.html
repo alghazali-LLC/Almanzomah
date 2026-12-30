@@ -452,10 +452,56 @@
         break-inside: avoid;
       }
     }
+  
+    body.customer-focus-mode .topbar,
+    body.customer-focus-mode #cloudSyncBar,
+    body.customer-focus-mode #pageFocusStrip,
+    body.customer-focus-mode #customerFormCard,
+    body.customer-focus-mode #customersListCard,
+    body.customer-focus-mode #homeBookingsCard,
+    body.customer-focus-mode #tab-bookings,
+    body.customer-focus-mode #tab-messages,
+    body.customer-focus-mode #tab-audit {
+      display: none !important;
+    }
+    body.customer-focus-mode .container {
+      max-width: 1220px;
+      margin: 10px auto;
+      padding: 0 10px 28px;
+    }
+    #customerFocusBar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(135deg, #0f766e 0%, #134e4a 100%);
+      color: #fff;
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 6px 18px rgba(15, 118, 110, 0.18);
+    }
+    body.customer-focus-mode #customerFocusBar {
+      display: flex;
+    }
+    #customerFocusBar .focus-title {
+      font-size: 13.5px;
+      font-weight: 800;
+    }
+    #customerFocusBar .focus-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    @media print {
+      #customerFocusBar { display: none !important; }
+    }
+
   </style>
 
     <script id="shabAlqeelVillageData" type="application/json">{"village": "شعب القيل", "clan": "بني الغزالي", "related_areas": ["وادي اللحاء", "اسمر قرب عدسان", "شعبة الوقيط", "النادرة", "الرضائي"], "water_source": {"well_location": "اسمر قرب عدسان", "well_depth_m": 40, "pipeline_length_m": "600-750", "pipe_size": "3 إنش حديد", "cable": "70mm² ألمنيوم", "elevation_gain_m": "30-40"}, "plots_ahwal": [{"id": "k1", "name": "حول شعب القيل الرئيسي", "zone": "مرتفعات", "crop": "بن", "status": "نشط", "notes": "إحياء القرية وزراعة البن"}, {"id": "k2", "name": "حول وادي اللحاء", "zone": "وادي", "crop": "بن", "status": "نشط", "notes": "مرتبطة بالامتداد الوادي"}, {"id": "k3", "name": "حول شعبة الوقيط", "zone": "وادي", "crop": "زرع", "status": "قيد التوثيق", "notes": "مجرى/شعبة محلية"}, {"id": "k4", "name": "حول النقيل والمستوى", "zone": "مرتفعات", "crop": "زرع", "status": "تخطيط", "notes": "تحويل مسار النقيل عبر أراضٍ مستوية"}]}</script>
-  </head>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
 <body>
   <div class="container">
     <div class="topbar">
@@ -500,6 +546,14 @@
         <button class="icon-launch-btn supervisor-access" type="button" data-page="messages" title="المراسلات">💬 المراسلات</button>
         <button class="icon-launch-btn owner-only" type="button" data-page="supervisors" title="المشرفون">🛡 المشرفون</button>
         <button class="icon-launch-btn supervisor-access" type="button" data-page="audit" title="سجل المراجعة والأمان">📋 المراجعة <span class="badge" id="reviewBtnBadge">0</span></button>
+      </div>
+    </div>
+
+    <div id="customerFocusBar" class="no-print">
+      <div class="focus-title" id="focusCustomerTitle">ملف الزبون</div>
+      <div class="focus-actions">
+        <button class="btn" type="button" id="focusBackBtn">↩ رجوع للأيقونات</button>
+        <button class="btn danger" type="button" id="focusLogoutBtn">خروج</button>
       </div>
     </div>
 
@@ -2687,19 +2741,61 @@
         } catch {}
       }
       const cust = state.customers.find(c => c.id === targetId);
-      const layer = document.getElementById('printStatementLayer');
-      if (!cust || !layer) return;
+      if (!cust) return;
       if (currentRole === 'owner') {
         addAudit('تصدير PDF', `تم تصدير كشف حساب الزبون ${cust.name}`);
       }
-      layer.innerHTML = buildCustomerPrintHtml(cust);
-      layer.classList.remove('hidden');
-      layer.setAttribute('aria-hidden', 'false');
-      document.body.classList.add('printing-customer-statement');
-      requestAnimationFrame(() => {
-        window.print();
-        setTimeout(cleanupCustomerPrintMode, 1500);
-      });
+      const bodyHtml = buildCustomerPrintHtml(cust);
+      const safeName = String(cust.name || 'زبون').replace(/[\/:*?"<>|]/g, '-').trim();
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const fileName = `كشف-${safeName}-${dateStr}.pdf`;
+
+      const container = document.createElement('div');
+      container.dir = 'rtl';
+      container.style.cssText = 'font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif; background: #fff; color: #0f2922; padding: 14px; font-size: 12px; width: 100%; direction: rtl;';
+      container.innerHTML = `
+        <style>
+          .stmt-header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0f766e; padding-bottom: 10px; margin-bottom: 14px; gap: 12px; }
+          .stmt-header h1 { margin: 0 0 4px; font-size: 18px; color: #0f766e; }
+          .stmt-meta { font-size: 11.5px; color: #334155; line-height: 1.7; }
+          .stmt-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+          .stmt-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 8px 10px; background: #f8fafc; page-break-inside: avoid; }
+          .stmt-box span { display: block; font-size: 10.5px; color: #475569; }
+          .stmt-box strong { font-size: 13.5px; color: #0f2922; }
+          .stmt-carried-banner { background: #fffbeb; border: 1px solid #f59e0b; border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; font-size: 11px; color: #78350f; font-weight: 700; }
+          .stmt-section-title { margin: 12px 0 6px; font-size: 13.5px; font-weight: 800; color: #115e59; border-right: 4px solid #0f766e; padding-right: 8px; page-break-after: avoid; }
+          .stmt-table { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 10px; }
+          .stmt-table tr { page-break-inside: avoid; }
+          .stmt-table th, .stmt-table td { border: 1px solid #94a3b8; padding: 4px 5px; text-align: center; white-space: normal; word-break: break-word; }
+          .stmt-table th { background: #dff0ea; color: #0f2922; }
+          .stmt-footer { margin-top: 12px; padding-top: 8px; border-top: 1px dashed #94a3b8; font-size: 10.5px; color: #475569; display: flex; justify-content: space-between; page-break-inside: avoid; }
+        </style>
+        ${bodyHtml}
+      `;
+
+      const btn = document.getElementById('exportPdfBtn');
+      const oldText = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = 'جاري إنشاء PDF...'; }
+
+      if (window.html2pdf) {
+        const opt = {
+          margin: [8, 8, 8, 8],
+          filename: fileName,
+          image: { type: 'jpeg', quality: 0.96 },
+          html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+          pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+        };
+        window.html2pdf().set(opt).from(container).save().then(() => {
+          if (btn) { btn.disabled = false; btn.textContent = oldText; }
+        }).catch(() => {
+          if (btn) { btn.disabled = false; btn.textContent = oldText; }
+          alert('تعذر إنشاء PDF مباشرة؛ تأكد من اتصال الإنترنت لتحميل مكتبة html2pdf.');
+        });
+      } else {
+        if (btn) { btn.disabled = false; btn.textContent = oldText; }
+        alert('مكتبة html2pdf غير محملة. تأكد من اتصال الإنترنت ثم أعد المحاولة.');
+      }
     });
 
     document.getElementById('bookingCustomerId')?.addEventListener('change', e => {
@@ -3180,6 +3276,49 @@
           if (sec) sec.classList.add('hidden');
         }
       }, true);
+
+
+      function setCustomerFocusMode(enabled) {
+        document.body.classList.toggle('customer-focus-mode', Boolean(enabled));
+        const titleEl = document.getElementById('detailCustomerTitle');
+        const focusTitleEl = document.getElementById('focusCustomerTitle');
+        if (enabled && titleEl && focusTitleEl) {
+          focusTitleEl.textContent = titleEl.textContent || 'ملف الزبون';
+        }
+      }
+
+      const origActivateIsolatedPage = activateIsolatedPage;
+      activateIsolatedPage = function(pageKey) {
+        origActivateIsolatedPage(pageKey);
+        const isCustomerRole = (typeof currentRole !== 'undefined' && currentRole === 'customer');
+        setCustomerFocusMode(pageKey === 'customer-detail' || isCustomerRole);
+      };
+
+      document.getElementById('focusBackBtn')?.addEventListener('click', () => {
+        setCustomerFocusMode(false);
+        const isCustomerRole = (typeof currentRole !== 'undefined' && currentRole === 'customer');
+        if (!isCustomerRole) {
+          activateIsolatedPage('customers');
+        }
+      });
+
+      document.getElementById('focusLogoutBtn')?.addEventListener('click', () => {
+        setCustomerFocusMode(false);
+        document.getElementById('logoutBtn')?.click();
+      });
+
+      document.getElementById('closeDetailBtn')?.addEventListener('click', () => {
+        setCustomerFocusMode(false);
+      });
+
+      document.addEventListener('click', e => {
+        if (e.target.closest('[data-open-customer]')) {
+          setTimeout(() => {
+            if (typeof renderCustomerDetail === 'function') renderCustomerDetail();
+            setCustomerFocusMode(true);
+          }, 30);
+        }
+      });
 
       setTimeout(() => {
         const sec = document.getElementById('tab-audit');
