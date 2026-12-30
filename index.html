@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>منظومة محمد ناجي الغزالي — النسخة 26 (سحابة متوقفة / محلي)</title>
+  <title>منظومة محمد ناجي الغزالي — النسخة 26 (مراجعة للمالك والمشرف)</title>
   <style>
     :root {
       --bg: #eef4f1;
@@ -475,10 +475,7 @@
         <button class="tab-btn active" data-tab="customers">سجل الزبون</button>
         <button class="tab-btn supervisor-access" data-tab="bookings">الحجز</button>
         <button class="tab-btn supervisor-access" data-tab="messages">المراسلات</button>
-        <button class="tab-btn owner-only" data-tab="audit">
-          سجل مراجعة المالك <span class="badge" id="unreadAuditBadge">0</span>
-        </button>
-        <button class="btn danger no-print" id="logoutBtn" type="button">خروج</button>
+        <span class="hidden" id="unreadAuditBadge">0</span><button class="btn danger no-print" id="logoutBtn" type="button">خروج</button>
       </div>
     </div>
 
@@ -502,7 +499,7 @@
         <button class="icon-launch-btn supervisor-access" type="button" data-page="bookings" title="الحجوزات">📅 الحجز</button>
         <button class="icon-launch-btn supervisor-access" type="button" data-page="messages" title="المراسلات">💬 المراسلات</button>
         <button class="icon-launch-btn owner-only" type="button" data-page="supervisors" title="المشرفون">🛡 المشرفون</button>
-        <button class="icon-launch-btn owner-only" type="button" data-page="audit" title="سجل المراجعة والأمان">📋 المراجعة</button>
+        <button class="icon-launch-btn supervisor-access" type="button" data-page="audit" title="سجل المراجعة والأمان">📋 المراجعة <span class="badge" id="reviewBtnBadge">0</span></button>
       </div>
     </div>
 
@@ -803,7 +800,7 @@
     </section>
 
     <!-- صفحة/تبويب 3: سجل مراجعة المالك والأمان -->
-    <section id="tab-audit" class="hidden owner-only">
+    <section id="tab-audit" class="hidden supervisor-access">
       <div class="card">
         <h2>إعدادات أمان المالك</h2>
         <form id="ownerPassForm" style="display:flex; flex-wrap:wrap; gap:8px; align-items:flex-end;">
@@ -1080,11 +1077,22 @@
     const CLOUD_ENABLED_KEY = 'almanzoomah_cloud_enabled_v26';
     function isCloudEnabled() {
       const v = localStorage.getItem(CLOUD_ENABLED_KEY);
-      return v === '1' || v === 'true';
+      if (v === '0' || v === 'false') return false;
+      if (v === '1' || v === 'true') return true;
+      return Boolean((localStorage.getItem(CLOUD_URL_KEY) || '').trim());
     }
-    const CLOUD_API_URL = (localStorage.getItem(CLOUD_URL_KEY) || '').trim();
-    const CLOUD_SYNC_TOKEN = (localStorage.getItem(CLOUD_TOKEN_KEY) || '').trim();
-    const CLOUD_ROOM_ID = (localStorage.getItem(CLOUD_ROOM_KEY) || 'alghazali-main').trim();
+    function getCloudApiUrl() {
+      return (localStorage.getItem(CLOUD_URL_KEY) || '').trim();
+    }
+    function getCloudToken() {
+      return (localStorage.getItem(CLOUD_TOKEN_KEY) || '').trim();
+    }
+    function getCloudRoomId() {
+      return (localStorage.getItem(CLOUD_ROOM_KEY) || 'alghazali-main').trim() || 'alghazali-main';
+    }
+    const CLOUD_API_URL = getCloudApiUrl();
+    const CLOUD_SYNC_TOKEN = getCloudToken();
+    const CLOUD_ROOM_ID = getCloudRoomId();
     const CLOUD_UPDATED_KEY = 'almanzoomah_cloud_updated_v18';
 
     const defaultState = {
@@ -1177,10 +1185,12 @@
     }
 
     function buildFirebaseRoomUrl(forWrite = false) {
-      const base = normalizeFirebaseBaseUrl(CLOUD_API_URL);
+      const base = normalizeFirebaseBaseUrl(getCloudApiUrl());
       if (!base) return '';
-      const safeRoom = encodeURIComponent((CLOUD_ROOM_ID || 'alghazali-main').trim() || 'alghazali-main');
-      const authParam = CLOUD_SYNC_TOKEN ? `?auth=${encodeURIComponent(CLOUD_SYNC_TOKEN)}` : '';
+      const roomId = getCloudRoomId();
+      const token = getCloudToken();
+      const safeRoom = encodeURIComponent(roomId);
+      const authParam = token ? `?auth=${encodeURIComponent(token)}` : '';
       return `${base}/rooms/${safeRoom}.json${authParam}`;
     }
 
@@ -1200,7 +1210,7 @@
         localStorage.setItem(CLOUD_UPDATED_KEY, String(updatedAt));
         localStorage.setItem('almanzoomah_pending_sync_v23', '1');
         const payload = {
-          room: CLOUD_ROOM_ID,
+          room: getCloudRoomId(),
           updatedAt,
           state,
           pins: loadCustomerPasses()
@@ -1215,7 +1225,7 @@
           return false;
         }
         localStorage.setItem('almanzoomah_pending_sync_v23', '0');
-        setCloudStatus(true, `Firebase مباشر (${CLOUD_ROOM_ID}) — محفوظ`);
+        setCloudStatus(true, `Firebase مباشر (${getCloudRoomId()}) — محفوظ`);
         return true;
       } catch {
         setCloudStatus(false, 'تعذر الاتصال بـ Firebase');
@@ -1246,7 +1256,7 @@
         }
         const data = await res.json();
         if (!data || !data.state) {
-          setCloudStatus(true, `Firebase متصل (${CLOUD_ROOM_ID}) — جاهز للرفع`);
+          setCloudStatus(true, `Firebase متصل (${getCloudRoomId()}) — جاهز للرفع`);
           return true;
         }
         const remoteTs = Number(data.updatedAt || 0);
@@ -1269,7 +1279,7 @@
           }
           renderCustomers(); renderCustomerDetail(); renderBookings(); renderHomeBookings(); renderMessages(); renderAudit(); renderSupervisors();
         }
-        setCloudStatus(true, `Firebase مباشر (${CLOUD_ROOM_ID}) — متصل`);
+        setCloudStatus(true, `Firebase مباشر (${getCloudRoomId()}) — متصل`);
         return true;
       } catch {
         setCloudStatus(false, 'وضع أوفلاين — تعذر الوصول لـ Firebase');
@@ -1661,6 +1671,11 @@
         tbody.appendChild(tr);
       });
       document.getElementById('unreadAuditBadge').textContent = String(unread);
+      const revBadge = document.getElementById('reviewBtnBadge');
+      if (revBadge) {
+        revBadge.textContent = String(unread);
+        revBadge.classList.toggle('hidden', unread === 0);
+      }
     }
 
     function syncOwnerVisibility() {
@@ -1673,6 +1688,10 @@
         else el.classList.toggle('hidden', hide);
       });
       document.querySelectorAll('.supervisor-access').forEach(el => {
+        if (el.id === 'tab-audit') {
+          if (isCustomer) el.classList.add('hidden');
+          return;
+        }
         el.classList.toggle('hidden', isCustomer);
       });
     }
@@ -2516,9 +2535,11 @@
     document.getElementById('custFilterSelect')?.addEventListener('change', renderCustomers);
     if (!state.selectedCustomerId && state.customers.length > 0) state.selectedCustomerId = state.customers[0].id;
     renderCustomers(); renderCustomerDetail(); renderBookings(); renderHomeBookings(); renderMessages(); renderAudit(); renderSupervisors();
-    if (isCloudEnabled()) {
-      setCloudStatus(false, 'وضع محلي — اضغط مزامنة الآن');
+    if (isCloudEnabled() && getCloudApiUrl()) {
+      setCloudStatus(true, 'جاري الاتصال بـ Firebase...');
       pullCloudState();
+    } else if (!getCloudApiUrl()) {
+      setCloudStatus(false, 'أدخل رابط Firebase من إعداد السحابة');
     } else {
       localStorage.setItem('almanzoomah_pending_sync_v23', '0');
       setCloudStatus(false, 'متوقفة (حفظ محلي فقط)');
@@ -2549,18 +2570,24 @@
       const u = normalizeFirebaseBaseUrl(document.getElementById('cfgCloudUrl').value.trim());
       const tk = document.getElementById('cfgCloudToken').value.trim();
       const enCb = document.getElementById('cfgCloudEnabled');
-      localStorage.setItem(CLOUD_ENABLED_KEY, enCb && enCb.checked ? '1' : '0');
+      const enabledVal = (enCb && enCb.checked) || Boolean(u);
+      localStorage.setItem(CLOUD_ENABLED_KEY, enabledVal ? '1' : '0');
       localStorage.setItem(CLOUD_ROOM_KEY, rm);
       localStorage.setItem(CLOUD_URL_KEY, u);
       localStorage.setItem(CLOUD_TOKEN_KEY, tk);
+      localStorage.setItem(CLOUD_UPDATED_KEY, '0');
       cloudModal.classList.add('hidden');
-      location.reload();
+      if (enabledVal && u) {
+        setCloudStatus(true, 'جاري الاتصال بـ Firebase...');
+        await pullCloudState();
+        await pushCloudState();
+      } else {
+        setCloudStatus(false, 'متوقفة (حفظ محلي فقط)');
+      }
     });
-    if (CLOUD_API_URL && isCloudEnabled()) {
-      setInterval(() => {
-        if (document.visibilityState === 'visible' && isCloudEnabled()) pullCloudState();
-      }, 15000);
-    }
+    setInterval(() => {
+      if (document.visibilityState === 'visible' && isCloudEnabled() && getCloudApiUrl()) pullCloudState();
+    }, 15000);
     document.getElementById('messageForm')?.addEventListener('submit', e => {
       e.preventDefault();
       const recipient = document.getElementById('msgRecipient').value;
@@ -2741,8 +2768,12 @@
           pageKey = 'customer-detail';
         }
         const isOwner = (typeof currentRole !== 'undefined' && currentRole === 'owner');
-        if (!isOwner && (pageKey === 'customer-form' || pageKey === 'supervisors' || pageKey === 'audit')) {
+        const isSupervisor = (typeof currentRole !== 'undefined' && currentRole === 'supervisor');
+        if (!isOwner && (pageKey === 'customer-form' || pageKey === 'supervisors')) {
           pageKey = 'bookings';
+        }
+        if (!isOwner && !isSupervisor && pageKey === 'audit') {
+          pageKey = 'customer-detail';
         }
 
         // Hide all main tabs first
@@ -2773,7 +2804,7 @@
           if (typeof renderCustomerDetail === 'function') renderCustomerDetail();
         }
 
-        // Inside tab-audit, strictly isolate supervisors vs audit/security
+        // Inside tab-audit, strictly isolate supervisors vs audit/security (only when triggered by audit button)
         const auditSection = document.getElementById('tab-audit');
         if (auditSection && pageKey === 'supervisors') {
           const cards = auditSection.querySelectorAll(':scope > .card');
@@ -2803,10 +2834,11 @@
         activateIsolatedPage(btn.dataset.page);
       });
 
-      // Keep top nav tabs synced with isolated mode
+      // Keep top nav tabs synced with isolated mode (audit is only reachable via review button)
       document.querySelectorAll('.nav-tabs .tab-btn[data-tab]').forEach(btn => {
         btn.addEventListener('click', () => {
           const tab = btn.dataset.tab;
+          if (tab === 'audit') return;
           setTimeout(() => activateIsolatedPage(tab), 0);
         });
       });
@@ -2918,16 +2950,14 @@
 
       // v26: Pending sync badge indicator
       function refreshPendingSyncBadge() {
-        const enabled = localStorage.getItem('almanzoomah_cloud_enabled_v26') === '1';
+        const hasUrl = Boolean((localStorage.getItem('almanzoomah_cloud_url_v19') || '').trim());
+        const enabled = localStorage.getItem('almanzoomah_cloud_enabled_v26') === '1' || (localStorage.getItem('almanzoomah_cloud_enabled_v26') !== '0' && hasUrl);
         const bar = document.getElementById('cloudSyncBar');
         const txt = document.getElementById('cloudStatusText');
         if (!bar || !txt) return;
-        if (!enabled) {
+        if (!enabled || !hasUrl) {
           bar.classList.remove('pending');
           bar.classList.add('offline');
-          if (!txt.textContent.includes('متوقفة')) {
-            txt.textContent = 'السحابة: متوقفة (حفظ محلي فقط)';
-          }
           return;
         }
         const pending = localStorage.getItem('almanzoomah_pending_sync_v23') === '1';
@@ -2939,7 +2969,31 @@
       setInterval(refreshPendingSyncBadge, 2500);
 
       // Initial isolated state after load
+      // Keep audit section hidden on load & navigation unless explicitly clicked via review button
+      let auditUnlockedByButton = false;
+      const auditBtnEl = document.querySelector('#iconDock .icon-launch-btn[data-page="audit"]');
+      if (auditBtnEl) {
+        auditBtnEl.addEventListener('click', () => {
+          if (typeof currentRole !== 'undefined' && currentRole === 'customer') return;
+          auditUnlockedByButton = true;
+          const sec = document.getElementById('tab-audit');
+          if (sec) sec.classList.remove('hidden');
+          if (typeof renderAudit === 'function') renderAudit();
+        });
+      }
+      document.getElementById('iconDock')?.addEventListener('click', e => {
+        const btn = e.target.closest('.icon-launch-btn[data-page]');
+        if (!btn) return;
+        if (btn.dataset.page !== 'audit') {
+          auditUnlockedByButton = false;
+          const sec = document.getElementById('tab-audit');
+          if (sec) sec.classList.add('hidden');
+        }
+      }, true);
+
       setTimeout(() => {
+        const sec = document.getElementById('tab-audit');
+        if (sec && !auditUnlockedByButton) sec.classList.add('hidden');
         const isCustomerRole = (typeof currentRole !== 'undefined' && currentRole === 'customer');
         activateIsolatedPage(isCustomerRole ? 'customer-detail' : 'customers');
       }, 120);
