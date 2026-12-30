@@ -1485,12 +1485,13 @@
         legacyStateRef.on('value', snap => {
           const val = snap.val();
           if (!val) return;
+          const pending = localStorage.getItem('almanzoomah_pending_sync_v23') === '1';
           const remoteTs = Number(val.updatedAt || 0);
           const localTs = Number(localStorage.getItem(CLOUD_UPDATED_KEY) || 0);
-          if (localTs > 0 && remoteTs > 0 && remoteTs < localTs) return;
+          if (pending || (localTs > 0 && remoteTs <= localTs)) return;
           applyLegacyCloudPayload(val);
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          localStorage.setItem('almanzoomah_pending_sync_v23', '0');
+          localStorage.setItem(CLOUD_UPDATED_KEY, String(remoteTs || Date.now()));
           renderCustomers(); renderCustomerDetail(); renderBookings(); renderHomeBookings();
           renderMessages(); renderAudit(); renderSupervisors();
         });
@@ -1511,8 +1512,10 @@
         try {
           localStorage.setItem('almanzoomah_pending_sync_v23', '1');
           const pins = loadCustomerPasses();
+          const nowTs = Date.now();
+          localStorage.setItem(CLOUD_UPDATED_KEY, String(nowTs));
           await legacyDb.ref('almanzoomah_state_v26_bundle').set({
-            updatedAt: Date.now(),
+            updatedAt: nowTs,
             state,
             pins
           });
@@ -1531,7 +1534,10 @@
     };
 
     function saveState() {
+      const nowTs = Date.now();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(CLOUD_UPDATED_KEY, String(nowTs));
+      localStorage.setItem('almanzoomah_pending_sync_v23', '1');
       scheduleCloudPush();
     }
     const CUST_PASS_KEY = 'almanzoomah_customer_pass_v14';
