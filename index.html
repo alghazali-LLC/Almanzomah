@@ -1164,6 +1164,12 @@
       } catch { return cloneDefault(); }
     }
 
+    (function fixStoredFirebaseUrlOnBoot() {
+      const cur = localStorage.getItem(CLOUD_URL_KEY);
+      if (cur && cur.startsWith('//')) {
+        localStorage.setItem(CLOUD_URL_KEY, 'https:' + cur);
+      }
+    })();
     let state = loadState();
     let currentRole = 'owner';
 
@@ -1183,6 +1189,8 @@
     function normalizeFirebaseBaseUrl(rawUrl) {
       let u = String(rawUrl || '').trim();
       if (!u) return '';
+      if (u.startsWith('//')) u = 'https:' + u;
+      else if (!/^https?:\/\//i.test(u)) u = 'https://' + u.replace(/^\/+/, '');
       u = u.replace(/\/+$/, '');
       u = u.replace(/\.json$/i, '');
       u = u.replace(/\/rooms\/[^/?#]+$/i, '');
@@ -1194,7 +1202,7 @@
       const roomId = getCloudRoomId();
       const token = getCloudToken();
       const base = normalizeFirebaseBaseUrl(getCloudApiUrl()) || DEFAULT_FIREBASE_URL;
-      const safeRoom = encodeURIComponent(roomId);
+      const safeRoom = encodeURIComponent(String(roomId || 'alghazali-main').replace(/[.#$\[\]/]/g, '-'));
       const authParam = token ? `?auth=${encodeURIComponent(token)}` : '';
       return `${base}/rooms/${safeRoom}.json${authParam}`;
     }
@@ -2566,7 +2574,7 @@
       document.getElementById('cfgCloudRoom').value = localStorage.getItem(CLOUD_ROOM_KEY) || CLOUD_ROOM_ID;
       const workerInp = document.getElementById('cfgCloudWorkerUrl');
       if (workerInp) workerInp.value = localStorage.getItem(CLOUD_WORKER_KEY) || DEFAULT_CLOUD_WORKER_URL;
-      document.getElementById('cfgCloudUrl').value = normalizeFirebaseBaseUrl(localStorage.getItem(CLOUD_URL_KEY) || 'https://almanzomah-74b98-default-rtdb.firebaseio.com');
+      document.getElementById('cfgCloudUrl').value = normalizeFirebaseBaseUrl(localStorage.getItem(CLOUD_URL_KEY) || DEFAULT_FIREBASE_URL);
       document.getElementById('cfgCloudToken').value = localStorage.getItem(CLOUD_TOKEN_KEY) || CLOUD_SYNC_TOKEN;
       cloudModal.classList.remove('hidden');
     });
