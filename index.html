@@ -141,24 +141,28 @@
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(15, 23, 42, 0.58);
       display: flex; align-items: center; justify-content: center; z-index: 9999;
-      padding: 10px; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      padding: 10px; overflow: hidden;
     }
     .modal {
       background: #fff; border-radius: 14px; border: 1px solid var(--border);
       width: 100%; max-width: 560px; max-height: calc(100dvh - 20px);
       display: flex; flex-direction: column; overflow: hidden;
       box-shadow: 0 18px 40px rgba(0,0,0,0.28); margin: auto;
+      transform: translateZ(0); backface-visibility: hidden; isolation: isolate;
     }
     .modal-header {
       display: flex; justify-content: space-between; align-items: center;
-      padding: 12px 16px; border-bottom: 1px solid var(--border); background: #f8fbfa; flex-shrink: 0;
+      padding: 12px 16px; border-bottom: 1px solid var(--border); background: #f8fbfa;
+      flex-shrink: 0; position: relative; z-index: 2;
     }
     .modal > form, .modal-body {
-      padding: 14px 16px; overflow-y: auto; -webkit-overflow-scrolling: touch; flex: 1 1 auto;
+      padding: 14px 16px; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      flex: 1 1 auto; min-height: 0; background: #fff; overscroll-behavior: contain;
     }
     .modal-footer {
       display: flex; justify-content: flex-end; gap: 8px;
-      padding: 12px 16px; border-top: 1px solid var(--border); background: #f8fbfa; flex-shrink: 0;
+      padding: 12px 16px; border-top: 1px solid var(--border); background: #f8fbfa;
+      flex-shrink: 0; position: relative; z-index: 2;
     }
 
     .summary-strip { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-bottom: 12px; }
@@ -1000,12 +1004,12 @@
 
   <!-- نافذة إعداد السحابة -->
   <div class="modal-backdrop hidden" id="cloudModal">
-    <div class="modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cloudModalTitle">
       <div class="modal-header">
-        <h3>إعدادات Firebase Realtime Database المباشرة</h3>
+        <h3 id="cloudModalTitle">إعدادات Firebase Realtime Database المباشرة</h3>
         <button class="btn-mini" id="closeCloudModal" type="button">✕</button>
       </div>
-      <div style="display:flex; flex-direction:column; gap:10px;">
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:10px;">
         <label style="display:flex; align-items:center; gap:8px; cursor:pointer; background:#f8fafc; border:1px solid #cbd5e1; padding:8px 10px; border-radius:8px;">
           <input type="checkbox" id="cfgCloudEnabled" style="width:auto;" />
           <span>تفعيل المزامنة السحابية مع Firebase (أوقفها للعمل المحلي فقط)</span>
@@ -1016,7 +1020,7 @@
         </div>
 <div>
           <label>رابط Firebase Realtime Database المباشر</label>
-          <input type="url" id="cfgCloudUrl" placeholder="https://almanzomah-74b98-default-rtdb.firebaseio.com" />
+          <input type="url" id="cfgCloudUrl" placeholder="https://almanzoomah-default-rtdb.firebaseio.com" />
         </div>
         <div>
           <label>مفتاح/رمز Auth اختياري (?auth=...)</label>
@@ -1077,8 +1081,6 @@
     </div>
   </div>
 
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script>
     const STORAGE_KEY = 'irrigation_system_v5_state';
     const PASS_KEY = 'almanzoomah_owner_pass_v9';
@@ -1087,7 +1089,7 @@
     const CLOUD_URL_KEY = 'almanzoomah_cloud_url_v19';
     const CLOUD_WORKER_KEY = 'almanzoomah_cloud_worker_url_v26';
     const DEFAULT_CLOUD_WORKER_URL = '';
-    const DEFAULT_FIREBASE_URL = 'https://almanzomah-74b98-default-rtdb.firebaseio.com';
+    const DEFAULT_FIREBASE_URL = 'https://almanzoomah-default-rtdb.firebaseio.com';
     const CLOUD_TOKEN_KEY = 'almanzoomah_cloud_token_v19';
     const CLOUD_ROOM_KEY = 'almanzoomah_cloud_room_v23';
     const SUP_PASS_KEY = 'almanzoomah_supervisor_pass_v19';
@@ -1306,7 +1308,6 @@
             localStorage.setItem(CUST_PASS_KEY, JSON.stringify(data.pins));
           }
           renderCustomers(); renderCustomerDetail(); renderBookings(); renderHomeBookings(); renderMessages(); renderAudit(); renderSupervisors();
-    initLegacyFirebaseSdk();
         }
         setCloudStatus(true, `Firebase مباشر (${getCloudRoomId()}) — متصل`);
         return true;
@@ -1316,175 +1317,6 @@
       }
     }
 
-
-    // === جسر اتصال Firebase SDK المباشر (بنفس سلاسة النسخة القديمة) ===
-    const LEGACY_FB_CFG_KEY = 'almanzoomah_fb_cfg';
-    const LEGACY_DEFAULT_FB = {
-      apiKey: 'AIzaSyBme7Q3xt1JX3veTHG9aZEa-4bfcSq2qd8',
-      projectId: 'almanzoomah',
-      databaseURL: 'https://almanzoomah-default-rtdb.firebaseio.com'
-    };
-    let legacyFbApp = null, legacyDb = null, legacyStateRef = null, legacyConnected = false;
-
-    function getLegacyFbCfg() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(LEGACY_FB_CFG_KEY) || 'null') || {};
-        return {
-          apiKey: String(saved.apiKey || LEGACY_DEFAULT_FB.apiKey).trim(),
-          projectId: String(saved.projectId || LEGACY_DEFAULT_FB.projectId).trim(),
-          databaseURL: normalizeFirebaseBaseUrl(saved.databaseURL || LEGACY_DEFAULT_FB.databaseURL)
-        };
-      } catch {
-        return { ...LEGACY_DEFAULT_FB };
-      }
-    }
-
-    function mapLegacyCustomerToV26(c, idx) {
-      const plots = Array.isArray(c.fields) && c.fields.length
-        ? c.fields.map(String)
-        : (c.fieldName ? [String(c.fieldName)] : []);
-      return {
-        id: String(c.id || ('cu_fb_' + idx)),
-        name: String(c.name || ''),
-        phone: String(c.phone || ''),
-        advance: Number(c.paid || 0),
-        plots,
-        isSupervisor: c.role === 'supervisor',
-        exempt: c.status === 'exempt',
-        _legacyPin: c.pin ? String(c.pin) : ''
-      };
-    }
-
-    function mapLegacyBookingToV26(b, idx, customers) {
-      const matched = customers.find(c => c.name === b.farmer) || customers[0];
-      return {
-        id: String(b.id || ('bk_fb_' + idx)),
-        customerId: matched ? matched.id : 'c1',
-        plot: String(b.rateKey || 'حول الوادي'),
-        amount: Number(b.amount || 0),
-        advance: Number(b.advance || 0),
-        date: String(b.slot || new Date().toISOString().slice(0, 10))
-      };
-    }
-
-    function applyLegacyCloudPayload(val) {
-      if (!val || typeof val !== 'object') return;
-      // If payload already has v26 state structure
-      if (val.state && Array.isArray(val.state.customers)) {
-        state = {
-          customers: val.state.customers,
-          bookings: Array.isArray(val.state.bookings) ? val.state.bookings : [],
-          irrigations: Array.isArray(val.state.irrigations) ? val.state.irrigations : [],
-          messages: Array.isArray(val.state.messages) ? val.state.messages : state.messages,
-          audits: Array.isArray(val.state.audits) ? val.state.audits : [],
-          irrigationMatrix: mergeIrrigationMatrix(val.state.irrigationMatrix),
-          selectedCustomerId: val.state.selectedCustomerId || (val.state.customers[0]?.id ?? null),
-          supervisors: Array.isArray(val.state.supervisors) ? val.state.supervisors : []
-        };
-        if (val.pins && typeof val.pins === 'object') {
-          localStorage.setItem(CUST_PASS_KEY, JSON.stringify(val.pins));
-        }
-        return;
-      }
-      // Legacy almanzoomah_state structure
-      const legacyCusts = Array.isArray(val.customers) ? val.customers.filter(Boolean) : [];
-      const mappedCusts = legacyCusts.map(mapLegacyCustomerToV26);
-      const pinsMap = loadCustomerPasses();
-      mappedCusts.forEach(mc => {
-        if (mc._legacyPin) pinsMap[mc.id] = mc._legacyPin;
-        delete mc._legacyPin;
-      });
-      localStorage.setItem(CUST_PASS_KEY, JSON.stringify(pinsMap));
-
-      const legacyBookings = Array.isArray(val.bookings) ? val.bookings.filter(Boolean) : [];
-      const mappedBookings = legacyBookings.map((b, i) => mapLegacyBookingToV26(b, i, mappedCusts));
-
-      const legacyAudits = Array.isArray(val.auditLog) ? val.auditLog.filter(Boolean).map((a, i) => ({
-        id: String(a.id || ('aud_fb_' + i)),
-        time: String(a.time || ''),
-        action: String(a.action || 'تعديل'),
-        details: `${a.actor || ''} | قبل: ${a.before || '-'} | بعد: ${a.after || '-'}`,
-        read: !a.unread
-      })) : [];
-
-      if (mappedCusts.length) {
-        state.customers = mappedCusts;
-        state.selectedCustomerId = mappedCusts[0].id;
-      }
-      if (mappedBookings.length) state.bookings = mappedBookings;
-      if (legacyAudits.length) state.audits = legacyAudits;
-    }
-
-    function initLegacyFirebaseSdk() {
-      if (!isCloudEnabled()) {
-        setCloudStatus(false, 'متوقفة (حفظ محلي فقط)');
-        return false;
-      }
-      const cfg = getLegacyFbCfg();
-      if (!window.firebase || !cfg.databaseURL || !cfg.projectId) return false;
-      try {
-        if (legacyStateRef) { legacyStateRef.off(); legacyStateRef = null; }
-        if (legacyFbApp && typeof legacyFbApp.delete === 'function') {
-          legacyFbApp.delete().catch(() => {});
-        }
-        legacyFbApp = firebase.initializeApp(
-          { apiKey: cfg.apiKey, projectId: cfg.projectId, databaseURL: cfg.databaseURL },
-          'v26_compat_' + Date.now()
-        );
-        legacyDb = legacyFbApp.database();
-        legacyDb.ref('.info/connected').on('value', snap => {
-          legacyConnected = snap.val() === true;
-          if (legacyConnected) {
-            setCloudStatus(true, 'متصل بـ Firebase SDK (almanzoomah_state)');
-          } else {
-            setCloudStatus(false, 'غير متصل بالسحابة — جاري إعادة المحاولة');
-          }
-        });
-        legacyStateRef = legacyDb.ref('almanzoomah_state');
-        legacyStateRef.on('value', snap => {
-          const val = snap.val();
-          if (!val) return;
-          applyLegacyCloudPayload(val);
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-          localStorage.setItem('almanzoomah_pending_sync_v23', '0');
-          renderCustomers(); renderCustomerDetail(); renderBookings(); renderHomeBookings();
-          renderMessages(); renderAudit(); renderSupervisors();
-        });
-        return true;
-      } catch {
-        return false;
-      }
-    }
-
-    const _origPushCloudState = pushCloudState;
-    pushCloudState = async function() {
-      if (!isCloudEnabled()) {
-        localStorage.setItem('almanzoomah_pending_sync_v23', '0');
-        setCloudStatus(false, 'متوقفة (حفظ محلي فقط)');
-        return false;
-      }
-      if (legacyDb) {
-        try {
-          localStorage.setItem('almanzoomah_pending_sync_v23', '1');
-          const pins = loadCustomerPasses();
-          await legacyDb.ref('almanzoomah_state_v26_bundle').set({
-            updatedAt: Date.now(),
-            state,
-            pins
-          });
-          localStorage.setItem('almanzoomah_pending_sync_v23', '0');
-          setCloudStatus(true, 'Firebase SDK متصل — محفوظ');
-          return true;
-        } catch {}
-      }
-      return _origPushCloudState();
-    };
-
-    const _origPullCloudState = pullCloudState;
-    pullCloudState = async function() {
-      if (initLegacyFirebaseSdk()) return true;
-      return _origPullCloudState();
-    };
 
     function trimOldAuditsIfNeeded() {
       if (Array.isArray(state.audits) && state.audits.length > 150) {
@@ -2785,7 +2617,7 @@
       document.getElementById('cfgCloudRoom').value = localStorage.getItem(CLOUD_ROOM_KEY) || CLOUD_ROOM_ID;
       const workerInp = document.getElementById('cfgCloudWorkerUrl');
       if (workerInp) workerInp.value = localStorage.getItem(CLOUD_WORKER_KEY) || DEFAULT_CLOUD_WORKER_URL;
-      document.getElementById('cfgCloudUrl').value = getLegacyFbCfg().databaseURL || normalizeFirebaseBaseUrl(localStorage.getItem(CLOUD_URL_KEY) || DEFAULT_FIREBASE_URL);
+      document.getElementById('cfgCloudUrl').value = normalizeFirebaseBaseUrl(localStorage.getItem(CLOUD_URL_KEY) || DEFAULT_FIREBASE_URL);
       document.getElementById('cfgCloudToken').value = localStorage.getItem(CLOUD_TOKEN_KEY) || CLOUD_SYNC_TOKEN;
       cloudModal.classList.remove('hidden');
     });
@@ -2801,7 +2633,6 @@
       localStorage.setItem(CLOUD_ROOM_KEY, rm);
       localStorage.removeItem(CLOUD_WORKER_KEY);
       localStorage.setItem(CLOUD_URL_KEY, u);
-      localStorage.setItem(LEGACY_FB_CFG_KEY, JSON.stringify({ ...getLegacyFbCfg(), databaseURL: u }));
       localStorage.setItem(CLOUD_TOKEN_KEY, tk);
       localStorage.setItem(CLOUD_UPDATED_KEY, '0');
       cloudModal.classList.add('hidden');
