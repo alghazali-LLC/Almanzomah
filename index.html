@@ -475,7 +475,8 @@
         <button class="tab-btn active" data-tab="customers">سجل الزبون</button>
         <button class="tab-btn supervisor-access" data-tab="bookings">الحجز</button>
         <button class="tab-btn supervisor-access" data-tab="messages">المراسلات</button>
-        <span class="hidden" id="unreadAuditBadge">0</span><button class="btn danger no-print" id="logoutBtn" type="button">خروج</button>
+        <span class="hidden" id="unreadAuditBadge">0</span><button class="btn accent no-print supervisor-access" id="quickExportPdfBtn" type="button">📄 تصدير PDF</button>
+        <button class="btn danger no-print" id="logoutBtn" type="button">خروج</button>
       </div>
     </div>
 
@@ -538,6 +539,15 @@
             <button type="button" class="btn" id="resetCustomerBtn">إلغاء</button>
           </div>
         </form>
+        <hr style="border:0; border-top:1px solid var(--border); margin:14px 0;" />
+        <div>
+          <h3 style="margin:0 0 6px;">إضافة عدة زبائن دفعة واحدة (سطر لكل زبون: الاسم، الهاتف، المقدم، الأحوال)</h3>
+          <textarea id="bulkCustomersInput" rows="3" placeholder="مثال:&#10;صالح الغزالي، 771111111، 0، حول الوادي&#10;محمد العمري، 772222222، 500، حول المرتفعات"></textarea>
+          <div style="margin-top:8px; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <button type="button" class="btn ok" id="bulkAddCustomersBtn">+ إضافة الدفعة</button>
+            <span id="bulkCustStatus" style="font-size:12px; font-weight:700; color:var(--primary-dark);"></span>
+          </div>
+        </div>
       </div>
 
       <div class="card owner-only" id="customersListCard">
@@ -1473,8 +1483,24 @@
       return _origPullCloudState();
     };
 
+    function trimOldAuditsIfNeeded() {
+      if (Array.isArray(state.audits) && state.audits.length > 150) {
+        state.audits = state.audits.slice(0, 150);
+      }
+    }
     function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      trimOldAuditsIfNeeded();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        // Trim oldest audits first to free localStorage quota
+        state.audits = (state.audits || []).slice(0, 30);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_) {
+          alert('تنبيه: مساحة التخزين المحلية ممتلئة. يُنصح بتصدير نسخة JSON أو مسح السجلات القديمة.');
+        }
+      }
       scheduleCloudPush();
     }
     const CUST_PASS_KEY = 'almanzoomah_customer_pass_v14';
@@ -2143,11 +2169,16 @@
       const pin = document.getElementById('supPin').value.trim();
       const active = Boolean(document.getElementById('supActive')?.checked);
       if (!name || pin.length < 4) return;
+      const dupPin = state.supervisors.find(x => String(x.pin) === pin && x.id !== id);
+      if (dupPin) {
+        alert(`رمز الدخول "${pin}" مستخدم بالفعل للمشرف (${dupPin.name}). اختر رمزاً مختلفاً.`);
+        return;
+      }
       if (id) {
         const sup = state.supervisors.find(x => x.id === id);
         if (sup) { Object.assign(sup, { name, phone, pin, active }); addAudit('تعديل مشرف مستقل', `تم تعديل المشرف ${name}`); }
       } else {
-        state.supervisors.push({ id: 's_' + Date.now(), name, phone, pin, active });
+        state.supervisors.push({ id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), name, phone, pin, active });
         addAudit('إضافة مشرف مستقل', `تمت إضافة المشرف ${name}`);
       }
       saveState();
@@ -2795,6 +2826,44 @@
       saveState();
       renderMessages();
       e.target.reset();
+    });
+
+    document.getElementById('quickExportPdfBtn')?.addEventListener('click', () => {
+      document.getElementById('exportPdfBtn')?.click();
+    });
+
+    document.getElementById('bulkAddCustomersBtn')?.addEventListener('click', () => {
+      const ta = document.getElementById('bulkCustomersInput');
+      const statusEl = document.getElementById('bulkCustStatus');
+      if (!ta) return;
+      const lines = ta.value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (!lines.length) {
+        if (statusEl) statusEl.textContent = 'أدخل سطراً واحداً على الأقل.';
+        return;
+      }
+      let addedCount = 0;
+      lines.forEach((line, idx) => {
+        const parts = line.split(/[،,|]+/).map(s => s.trim());
+        const name = parts[0] || '';
+        if (!name) return;
+        const phone = parts[1] || '';
+        const advance = Number(parts[2] || 0) || 0;
+        const plots = parts.slice(3).join('، ').split(/[,،]+/).map(s => s.trim()).filter(Boolean);
+        const newId = 'c_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5);
+        const newCust = { id: newId, name, phone, advance, exempt: false, isSupervisor: false, plots };
+        state.customers.push(newCust);
+        setCustomerPin(newId, getDefaultCustomerPin(newCust));
+        addedCount++;
+      });
+      if (addedCount > 0) {
+        state.selectedCustomerId = state.customers[state.customers.length - 1].id;
+        saveState();
+        addAudit('إضافة زبائن متعددة', `تمت إضافة ${addedCount} زبون دفعة واحدة.`);
+        ta.value = '';
+        renderCustomers();
+        renderCustomerDetail();
+        if (statusEl) statusEl.textContent = `تمت إضافة ${addedCount} زبون بنجاح.`;
+      }
     });
 
     // بوابة الدخول المزدوجة
