@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>إدارة المشرفين — منظومة محمد ناجي الغزالي</title>
+  <title>منظومة محمد ناجي الغزالي — الدخول والزبائن والمشرفين</title>
   <style>
     :root {
       --bg: #f4f6f5;
@@ -15,23 +15,26 @@
       --border: #d1d5db;
       --danger: #b91c1c;
       --ok: #15803d;
+      --soft: #dcfce7;
+      --soft-blue: #e0f2fe;
+      --blue: #0369a1;
     }
 
     * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      padding: 20px;
+      padding: 16px;
       font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
       background: var(--bg);
       color: var(--text);
     }
 
     .container {
-      max-width: 720px;
+      max-width: 780px;
       margin: 0 auto;
       display: grid;
-      gap: 16px;
+      gap: 14px;
     }
 
     .card {
@@ -43,10 +46,46 @@
       min-height: 0;
     }
 
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
     h1, h2 {
-      margin: 0 0 12px;
+      margin: 0 0 10px;
       font-size: 1.15rem;
       color: var(--primary);
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: #e5e7eb;
+      color: #1f2937;
+      border: 0;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
     }
 
     .grid {
@@ -61,12 +100,13 @@
       font-weight: 600;
     }
 
-    input {
+    input, select, textarea {
       width: 100%;
       padding: 11px 12px;
       border: 1px solid var(--border);
       border-radius: 8px;
       font-size: 1rem;
+      font-family: inherit;
     }
 
     .row-actions {
@@ -118,83 +158,218 @@
       display: inline-block;
       padding: 2px 8px;
       border-radius: 999px;
-      background: #dcfce7;
+      background: var(--soft);
       color: var(--primary);
       font-size: 0.8rem;
       font-weight: 700;
+    }
+
+    .badge.customer {
+      background: var(--soft-blue);
+      color: var(--blue);
+    }
+
+    .hidden { display: none !important; }
+
+    .role-selector {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .role-option {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 6px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      background: #f9fafb;
+      color: #374151;
+    }
+
+    .role-option.selected {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    @media (max-width: 520px) {
+      th, td { font-size: 0.82rem; padding: 8px 4px; }
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <section class="card">
-      <h1>إضافة مشرف مستقل</h1>
-      <form id="add-supervisor-form" class="grid">
-        <label>
-          الاسم
-          <input type="text" name="name" required autocomplete="name" placeholder="اسم المشرف" />
-        </label>
-        <label>
+    <!-- صفحة الدخول -->
+    <section id="login-view" class="card">
+      <h1>تسجيل الدخول — منظومة محمد ناجي الغزالي</h1>
+      <p class="subtitle" style="margin-bottom: 14px;">اختر نوع الحساب وأدخل البيانات للدخول</p>
+
+      <div class="role-selector" style="margin-bottom: 14px;">
+        <div class="role-option selected" data-role="owner">المالك</div>
+        <div class="role-option" data-role="supervisor">مشرف مستقل</div>
+        <div class="role-option" data-role="customer">زبون</div>
+      </div>
+
+      <form id="login-form" class="grid">
+        <label id="login-phone-label" class="hidden">
           رقم الهاتف
-          <input type="tel" name="phone" required autocomplete="tel" inputmode="tel" placeholder="05xxxxxxxx" />
+          <input type="tel" name="phone" inputmode="tel" placeholder="05xxxxxxxx" />
         </label>
         <label>
           كلمة السر
-          <input type="password" name="password" required minlength="4" autocomplete="new-password" placeholder="كلمة السر" />
+          <input type="password" name="password" required placeholder="أدخل كلمة السر" />
         </label>
         <div class="row-actions">
-          <button type="submit">إضافة مشرف</button>
-          <button type="button" id="sync-btn" class="secondary">مزامنة الآن</button>
+          <button type="submit">دخول</button>
         </div>
       </form>
-      <div id="status-msg" class="status"></div>
+      <div id="login-status" class="status"></div>
     </section>
 
-    <section class="card">
-      <h2>المشرفون المسجلون (مستقلون عن الزبائن)</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>الاسم</th>
-            <th>رقم الهاتف</th>
-            <th>الصفة</th>
-            <th>إجراء</th>
-          </tr>
-        </thead>
-        <tbody id="supervisors-tbody"></tbody>
-      </table>
-    </section>
-
-    <section class="card">
-      <h2>اختبار دخول مشرف مستقل</h2>
-      <form id="supervisor-login-form" class="grid">
-        <label>
-          رقم الهاتف
-          <input type="tel" name="phone" required inputmode="tel" placeholder="رقم هاتف المشرف" />
-        </label>
-        <label>
-          كلمة السر
-          <input type="password" name="password" required placeholder="كلمة السر" />
-        </label>
-        <div class="row-actions">
-          <button type="submit" class="secondary">دخول مشرف</button>
+    <!-- التطبيق بعد تسجيل الدخول -->
+    <div id="app-view" class="hidden">
+      <section class="card header-bar">
+        <div>
+          <h1 style="margin-bottom: 4px;">منظومة محمد ناجي الغزالي</h1>
+          <p id="active-user-info" class="subtitle"></p>
         </div>
-      </form>
-      <div id="login-msg" class="status"></div>
-    </section>
+        <div class="row-actions" style="margin-top: 0;">
+          <button type="button" id="sync-all-btn" class="secondary">مزامنة السحابة</button>
+          <button type="button" id="logout-btn" class="danger" style="padding: 9px 14px; font-size: 0.9rem;">خروج</button>
+        </div>
+      </section>
+
+      <!-- شريط التبويبات -->
+      <section class="card" style="padding: 12px 14px;">
+        <div class="tabs">
+          <button type="button" class="tab-btn active" data-tab="customers">الزبائن</button>
+          <button type="button" class="tab-btn" data-tab="supervisors">المشرفون</button>
+        </div>
+        <div id="global-status" class="status" style="margin-top: 6px; min-height: 16px;"></div>
+      </section>
+
+      <!-- صفحة الزبائن -->
+      <div id="tab-customers" class="grid">
+        <section class="card" id="add-customer-card">
+          <h2>إضافة زبون جديد</h2>
+          <form id="add-customer-form" class="grid">
+            <label>
+              اسم الزبون
+              <input type="text" name="name" required placeholder="الاسم الكامل" />
+            </label>
+            <label>
+              رقم الهاتف
+              <input type="tel" name="phone" required inputmode="tel" placeholder="05xxxxxxxx" />
+            </label>
+            <label>
+              كلمة السر (اختياري لدخول الزبون)
+              <input type="password" name="password" placeholder="كلمة السر" />
+            </label>
+            <label>
+              ملاحظات / العنوان
+              <input type="text" name="notes" placeholder="ملاحظات إضافية" />
+            </label>
+            <div class="row-actions">
+              <button type="submit">حفظ الزبون</button>
+            </div>
+          </form>
+          <div id="customer-status" class="status"></div>
+        </section>
+
+        <section class="card">
+          <h2 id="customers-list-title">قائمة الزبائن</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>الاسم</th>
+                <th>رقم الهاتف</th>
+                <th>ملاحظات</th>
+                <th id="customers-action-th">إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="customers-tbody"></tbody>
+          </table>
+        </section>
+      </div>
+
+      <!-- صفحة المشرفين (مستقلون عن الزبائن) -->
+      <div id="tab-supervisors" class="grid hidden">
+        <section class="card">
+          <h2>إضافة مشرف مستقل</h2>
+          <form id="add-supervisor-form" class="grid">
+            <label>
+              الاسم
+              <input type="text" name="name" required autocomplete="name" placeholder="اسم المشرف" />
+            </label>
+            <label>
+              رقم الهاتف
+              <input type="tel" name="phone" required autocomplete="tel" inputmode="tel" placeholder="05xxxxxxxx" />
+            </label>
+            <label>
+              كلمة السر
+              <input type="password" name="password" required minlength="4" autocomplete="new-password" placeholder="كلمة السر" />
+            </label>
+            <div class="row-actions">
+              <button type="submit">إضافة مشرف</button>
+            </div>
+          </form>
+          <div id="supervisor-status" class="status"></div>
+        </section>
+
+        <section class="card">
+          <h2>المشرفون المسجلون (مستقلون عن الزبائن)</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>الاسم</th>
+                <th>رقم الهاتف</th>
+                <th>الصفة</th>
+                <th>إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="supervisors-tbody"></tbody>
+          </table>
+        </section>
+      </div>
+    </div>
   </div>
 
   <script>
     const ROOM_KEY = 'alghazali-main';
-    const STORAGE_KEY = `supervisors_${ROOM_KEY}`;
+    const SUPERVISORS_KEY = `supervisors_${ROOM_KEY}`;
+    const CUSTOMERS_KEY = `customers_${ROOM_KEY}`;
+    const SESSION_KEY = `active_session_${ROOM_KEY}`;
+    const OWNER_PASS_KEY = `owner_pass_${ROOM_KEY}`;
     const FIREBASE_BASE_URL = 'https://almanzoomah-default-rtdb.firebaseio.com';
 
-    const formEl = document.getElementById('add-supervisor-form');
-    const loginFormEl = document.getElementById('supervisor-login-form');
-    const syncBtnEl = document.getElementById('sync-btn');
-    const tbodyEl = document.getElementById('supervisors-tbody');
-    const statusEl = document.getElementById('status-msg');
-    const loginMsgEl = document.getElementById('login-msg');
+    // كلمة سر المالك الافتراضية (يمكنك تغييرها من الكود أو تخزينها محلياً)
+    if (!localStorage.getItem(OWNER_PASS_KEY)) {
+      localStorage.setItem(OWNER_PASS_KEY, '1234');
+    }
+
+    let selectedLoginRole = 'owner';
+
+    const loginView = document.getElementById('login-view');
+    const appView = document.getElementById('app-view');
+    const loginForm = document.getElementById('login-form');
+    const loginPhoneLabel = document.getElementById('login-phone-label');
+    const loginStatus = document.getElementById('login-status');
+    const activeUserInfo = document.getElementById('active-user-info');
+    const globalStatus = document.getElementById('global-status');
+
+    const customersTbody = document.getElementById('customers-tbody');
+    const customerStatus = document.getElementById('customer-status');
+    const addCustomerForm = document.getElementById('add-customer-form');
+    const addCustomerCard = document.getElementById('add-customer-card');
+    const customersActionTh = document.getElementById('customers-action-th');
+    const customersListTitle = document.getElementById('customers-list-title');
+
+    const supervisorsTbody = document.getElementById('supervisors-tbody');
+    const supervisorStatus = document.getElementById('supervisor-status');
+    const addSupervisorForm = document.getElementById('add-supervisor-form');
 
     function setStatus(el, text, type = '') {
       el.textContent = text;
@@ -205,9 +380,18 @@
       return String(phone || '').replace(/\D+/g, '');
     }
 
+    function escapeHtml(value) {
+      return String(value || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // --- التخزين المحلي ---
     function getSupervisors() {
       try {
-        const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        const raw = JSON.parse(localStorage.getItem(SUPERVISORS_KEY) || '[]');
         if (!Array.isArray(raw)) return [];
         return raw.map((item) => ({
           id: String(item.id || `sup_${Date.now()}`),
@@ -223,76 +407,322 @@
     }
 
     function saveSupervisors(list) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+      localStorage.setItem(SUPERVISORS_KEY, JSON.stringify(list));
     }
 
-    function renderSupervisors() {
-      const list = getSupervisors();
-      if (!list.length) {
-        tbodyEl.innerHTML = '<tr><td colspan="4">لا يوجد مشرفون مستقلون بعد.</td></tr>';
-        return;
+    function getCustomers() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(CUSTOMERS_KEY) || '[]');
+        if (!Array.isArray(raw)) return [];
+        return raw.map((item) => ({
+          id: String(item.id || `cus_${Date.now()}`),
+          role: 'customer',
+          name: String(item.name || '').trim(),
+          phone: normalizePhone(item.phone),
+          password: String(item.password || ''),
+          notes: String(item.notes || '').trim(),
+          createdAt: item.createdAt || new Date().toISOString()
+        }));
+      } catch {
+        return [];
       }
-
-      tbodyEl.innerHTML = list.map((sup) => `
-        <tr>
-          <td>${escapeHtml(sup.name)}</td>
-          <td dir="ltr">${escapeHtml(sup.phone)}</td>
-          <td><span class="badge">مشرف</span></td>
-          <td><button type="button" class="danger" data-delete-id="${escapeHtml(sup.id)}">حذف</button></td>
-        </tr>
-      `).join('');
     }
 
-    function escapeHtml(value) {
-      return String(value)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+    function saveCustomers(list) {
+      localStorage.setItem(CUSTOMERS_KEY, JSON.stringify(list));
     }
 
-    async function putSupervisorRemote(sup) {
-      const url = `${FIREBASE_BASE_URL}/rooms/${ROOM_KEY}/supervisors/${sup.id}.json`;
+    function getSession() {
+      try {
+        return JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+      } catch {
+        return null;
+      }
+    }
+
+    // --- Firebase REST ---
+    async function putRemote(collection, item) {
+      const url = `${FIREBASE_BASE_URL}/rooms/${ROOM_KEY}/${collection}/${item.id}.json`;
       const res = await fetch(url, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(sup)
+        body: JSON.stringify(item)
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
     }
 
-    async function deleteSupervisorRemote(id) {
-      const url = `${FIREBASE_BASE_URL}/rooms/${ROOM_KEY}/supervisors/${id}.json`;
+    async function deleteRemote(collection, id) {
+      const url = `${FIREBASE_BASE_URL}/rooms/${ROOM_KEY}/${collection}/${id}.json`;
       const res = await fetch(url, { method: 'DELETE' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
     }
 
-    async function pullAndMergeRemote() {
-      const url = `${FIREBASE_BASE_URL}/rooms/${ROOM_KEY}/supervisors.json`;
+    async function pullCollection(collection, localGetter, localSaver, mapper) {
+      const url = `${FIREBASE_BASE_URL}/rooms/${ROOM_KEY}/${collection}.json`;
       const res = await fetch(url);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       if (!data || typeof data !== 'object') return;
 
-      const localList = getSupervisors();
-      const mapById = new Map(localList.map((s) => [s.id, s]));
-
+      const mapById = new Map(localGetter().map((x) => [x.id, x]));
       for (const [id, item] of Object.entries(data)) {
         if (!item || typeof item !== 'object') continue;
-        mapById.set(id, {
+        mapById.set(id, mapper(id, item));
+      }
+      localSaver(Array.from(mapById.values()));
+    }
+
+    async function syncAll() {
+      setStatus(globalStatus, 'جاري المزامنة مع السحابة...');
+      try {
+        await pullCollection('supervisors', getSupervisors, saveSupervisors, (id, item) => ({
           id,
           role: 'supervisor',
           name: String(item.name || '').trim(),
           phone: normalizePhone(item.phone),
           password: String(item.password || ''),
           createdAt: item.createdAt || new Date().toISOString()
-        });
-      }
+        }));
+        await pullCollection('customers', getCustomers, saveCustomers, (id, item) => ({
+          id,
+          role: 'customer',
+          name: String(item.name || '').trim(),
+          phone: normalizePhone(item.phone),
+          password: String(item.password || ''),
+          notes: String(item.notes || '').trim(),
+          createdAt: item.createdAt || new Date().toISOString()
+        }));
 
-      saveSupervisors(Array.from(mapById.values()));
+        for (const sup of getSupervisors()) await putRemote('supervisors', sup);
+        for (const cus of getCustomers()) await putRemote('customers', cus);
+
+        renderAll();
+        setStatus(globalStatus, 'تمت المزامنة بنجاح.', 'ok');
+      } catch {
+        setStatus(globalStatus, 'تعذر الوصول إلى Firebase الآن؛ البيانات المحلية محفوظة.', 'err');
+      }
     }
 
-    formEl.addEventListener('submit', async (e) => {
+    // --- اختيار نوع الدخول ---
+    document.querySelectorAll('.role-option').forEach((opt) => {
+      opt.addEventListener('click', () => {
+        document.querySelectorAll('.role-option').forEach((el) => el.classList.remove('selected'));
+        opt.classList.add('selected');
+        selectedLoginRole = opt.getAttribute('data-role');
+        loginPhoneLabel.classList.toggle('hidden', selectedLoginRole === 'owner');
+        setStatus(loginStatus, '');
+      });
+    });
+
+    // --- تسجيل الدخول ---
+    loginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.currentTarget);
+      const phone = normalizePhone(fd.get('phone'));
+      const password = String(fd.get('password') || '');
+
+      if (selectedLoginRole === 'owner') {
+        const ownerPass = localStorage.getItem(OWNER_PASS_KEY) || '1234';
+        if (password !== ownerPass) {
+          setStatus(loginStatus, 'كلمة سر المالك غير صحيحة (الافتراضية: 1234).', 'err');
+          return;
+        }
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify({ role: 'owner', name: 'المالك' }));
+      } else if (selectedLoginRole === 'supervisor') {
+        const match = getSupervisors().find(
+          (s) => s.role === 'supervisor' && normalizePhone(s.phone) === phone && s.password === password
+        );
+        if (!match) {
+          setStatus(loginStatus, 'بيانات دخول المشرف غير صحيحة.', 'err');
+          return;
+        }
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+          role: 'supervisor',
+          id: match.id,
+          name: match.name,
+          phone: match.phone
+        }));
+      } else {
+        const match = getCustomers().find(
+          (c) => normalizePhone(c.phone) === phone && c.password === password
+        );
+        if (!match) {
+          setStatus(loginStatus, 'بيانات دخول الزبون غير صحيحة.', 'err');
+          return;
+        }
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+          role: 'customer',
+          id: match.id,
+          name: match.name,
+          phone: match.phone
+        }));
+      }
+
+      e.currentTarget.reset();
+      applySessionUI();
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', () => {
+      sessionStorage.removeItem(SESSION_KEY);
+      applySessionUI();
+    });
+
+    document.getElementById('sync-all-btn').addEventListener('click', syncAll);
+
+    // --- التبويبات ---
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-tab');
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-customers').classList.toggle('hidden', target !== 'customers');
+        document.getElementById('tab-supervisors').classList.toggle('hidden', target !== 'supervisors');
+      });
+    });
+
+    // --- عرض الواجهة حسب الصلاحية ---
+    function applySessionUI() {
+      const session = getSession();
+      if (!session) {
+        loginView.classList.remove('hidden');
+        appView.classList.add('hidden');
+        return;
+      }
+
+      loginView.classList.add('hidden');
+      appView.classList.remove('hidden');
+
+      const roleText = session.role === 'owner' ? 'المالك' : session.role === 'supervisor' ? 'مشرف مستقل' : 'زبون';
+      activeUserInfo.textContent = `المستخدم الحالي: ${session.name} (${roleText})`;
+
+      const supTabBtn = document.querySelector('.tab-btn[data-tab="supervisors"]');
+      if (session.role === 'owner') {
+        supTabBtn.classList.remove('hidden');
+        addCustomerCard.classList.remove('hidden');
+        customersActionTh.classList.remove('hidden');
+        customersListTitle.textContent = 'قائمة الزبائن';
+      } else if (session.role === 'supervisor') {
+        supTabBtn.classList.add('hidden');
+        addCustomerCard.classList.remove('hidden');
+        customersActionTh.classList.remove('hidden');
+        customersListTitle.textContent = 'قائمة الزبائن';
+        document.querySelector('.tab-btn[data-tab="customers"]').click();
+      } else {
+        supTabBtn.classList.add('hidden');
+        addCustomerCard.classList.add('hidden');
+        customersActionTh.classList.add('hidden');
+        customersListTitle.textContent = 'بيانات حسابي';
+        document.querySelector('.tab-btn[data-tab="customers"]').click();
+      }
+
+      renderAll();
+    }
+
+    function renderCustomers() {
+      const session = getSession();
+      let list = getCustomers();
+      if (session && session.role === 'customer') {
+        list = list.filter((c) => c.id === session.id);
+      }
+
+      if (!list.length) {
+        customersTbody.innerHTML = '<tr><td colspan="4">لا يوجد زبائن مسجلون بعد.</td></tr>';
+        return;
+      }
+
+      customersTbody.innerHTML = list.map((c) => `
+        <tr>
+          <td>${escapeHtml(c.name)}</td>
+          <td dir="ltr">${escapeHtml(c.phone)}</td>
+          <td>${escapeHtml(c.notes || '—')}</td>
+          ${session && session.role !== 'customer'
+            ? `<td><button type="button" class="danger" data-del-customer="${escapeHtml(c.id)}">حذف</button></td>`
+            : ''}
+        </tr>
+      `).join('');
+    }
+
+    function renderSupervisors() {
+      const list = getSupervisors();
+      if (!list.length) {
+        supervisorsTbody.innerHTML = '<tr><td colspan="4">لا يوجد مشرفون مستقلون بعد.</td></tr>';
+        return;
+      }
+
+      supervisorsTbody.innerHTML = list.map((sup) => `
+        <tr>
+          <td>${escapeHtml(sup.name)}</td>
+          <td dir="ltr">${escapeHtml(sup.phone)}</td>
+          <td><span class="badge">مشرف</span></td>
+          <td><button type="button" class="danger" data-del-supervisor="${escapeHtml(sup.id)}">حذف</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderAll() {
+      renderCustomers();
+      renderSupervisors();
+    }
+
+    // --- إضافة وحذف الزبائن ---
+    addCustomerForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.currentTarget);
+      const name = String(fd.get('name') || '').trim();
+      const phone = normalizePhone(fd.get('phone'));
+      const password = String(fd.get('password') || '');
+      const notes = String(fd.get('notes') || '').trim();
+
+      if (!name || !phone) {
+        setStatus(customerStatus, 'أدخل اسم الزبون ورقم الهاتف.', 'err');
+        return;
+      }
+
+      const list = getCustomers();
+      if (list.some((c) => normalizePhone(c.phone) === phone)) {
+        setStatus(customerStatus, 'رقم الهاتف مسجل لزبون مسبقاً.', 'err');
+        return;
+      }
+
+      const customer = {
+        id: `cus_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        role: 'customer',
+        name,
+        phone,
+        password,
+        notes,
+        createdAt: new Date().toISOString()
+      };
+
+      list.push(customer);
+      saveCustomers(list);
+      renderCustomers();
+      e.currentTarget.reset();
+
+      try {
+        await putRemote('customers', customer);
+        setStatus(customerStatus, 'تمت إضافة الزبون ومزامنته مع السحابة.', 'ok');
+      } catch {
+        setStatus(customerStatus, 'تم الحفظ محلياً؛ ستتم المزامنة عند توفر الاتصال.', 'err');
+      }
+    });
+
+    customersTbody.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-del-customer]');
+      if (!btn) return;
+      const id = btn.getAttribute('data-del-customer');
+      saveCustomers(getCustomers().filter((c) => c.id !== id));
+      renderCustomers();
+      try {
+        await deleteRemote('customers', id);
+        setStatus(customerStatus, 'تم حذف الزبون محلياً ومن السحابة.', 'ok');
+      } catch {
+        setStatus(customerStatus, 'تم الحذف محلياً؛ تعذر الوصول للسحابة الآن.', 'err');
+      }
+    });
+
+    // --- إضافة وحذف المشرفين المستقلين ---
+    addSupervisorForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const fd = new FormData(e.currentTarget);
       const name = String(fd.get('name') || '').trim();
@@ -300,13 +730,13 @@
       const password = String(fd.get('password') || '');
 
       if (!name || !phone || !password) {
-        setStatus(statusEl, 'أدخل الاسم ورقم الهاتف وكلمة السر.', 'err');
+        setStatus(supervisorStatus, 'أدخل الاسم ورقم الهاتف وكلمة السر.', 'err');
         return;
       }
 
       const list = getSupervisors();
       if (list.some((s) => normalizePhone(s.phone) === phone)) {
-        setStatus(statusEl, 'رقم الهاتف مسجل لمشرف مسبقاً.', 'err');
+        setStatus(supervisorStatus, 'رقم الهاتف مسجل لمشرف مسبقاً.', 'err');
         return;
       }
 
@@ -325,70 +755,30 @@
       e.currentTarget.reset();
 
       try {
-        await putSupervisorRemote(supervisor);
-        setStatus(statusEl, 'تمت إضافة المشرف ومزامنته مع السحابة.', 'ok');
+        await putRemote('supervisors', supervisor);
+        setStatus(supervisorStatus, 'تمت إضافة المشرف ومزامنته مع السحابة.', 'ok');
       } catch {
-        setStatus(statusEl, 'تم الحفظ محلياً؛ ستتم المزامنة عند توفر الاتصال.', 'err');
+        setStatus(supervisorStatus, 'تم الحفظ محلياً؛ ستتم المزامنة عند توفر الاتصال.', 'err');
       }
     });
 
-    tbodyEl.addEventListener('click', async (e) => {
-      const btn = e.target.closest('[data-delete-id]');
+    supervisorsTbody.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-del-supervisor]');
       if (!btn) return;
-      const id = btn.getAttribute('data-delete-id');
-      const filtered = getSupervisors().filter((s) => s.id !== id);
-      saveSupervisors(filtered);
+      const id = btn.getAttribute('data-del-supervisor');
+      saveSupervisors(getSupervisors().filter((s) => s.id !== id));
       renderSupervisors();
-
       try {
-        await deleteSupervisorRemote(id);
-        setStatus(statusEl, 'تم حذف المشرف محلياً ومن السحابة.', 'ok');
+        await deleteRemote('supervisors', id);
+        setStatus(supervisorStatus, 'تم حذف المشرف محلياً ومن السحابة.', 'ok');
       } catch {
-        setStatus(statusEl, 'تم الحذف محلياً؛ تعذر الوصول للسحابة الآن.', 'err');
+        setStatus(supervisorStatus, 'تم الحذف محلياً؛ تعذر الوصول للسحابة الآن.', 'err');
       }
     });
 
-    syncBtnEl.addEventListener('click', async () => {
-      setStatus(statusEl, 'جاري المزامنة...');
-      try {
-        await pullAndMergeRemote();
-        const list = getSupervisors();
-        for (const sup of list) {
-          await putSupervisorRemote(sup);
-        }
-        renderSupervisors();
-        setStatus(statusEl, 'تمت المزامنة بنجاح.', 'ok');
-      } catch {
-        setStatus(statusEl, 'تعذر الوصول إلى Firebase الآن؛ البيانات المحلية محفوظة.', 'err');
-      }
-    });
-
-    loginFormEl.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const fd = new FormData(e.currentTarget);
-      const phone = normalizePhone(fd.get('phone'));
-      const password = String(fd.get('password') || '');
-
-      const match = getSupervisors().find(
-        (s) => s.role === 'supervisor' && normalizePhone(s.phone) === phone && s.password === password
-      );
-
-      if (!match) {
-        setStatus(loginMsgEl, 'بيانات دخول المشرف غير صحيحة.', 'err');
-        return;
-      }
-
-      sessionStorage.setItem(`active_session_${ROOM_KEY}`, JSON.stringify({
-        role: 'supervisor',
-        id: match.id,
-        name: match.name,
-        phone: match.phone
-      }));
-      setStatus(loginMsgEl, `تم الدخول كمشرف مستقل: ${match.name}`, 'ok');
-    });
-
-    renderSupervisors();
-    pullAndMergeRemote().then(renderSupervisors).catch(() => {});
+    // التشغيل الأولي
+    applySessionUI();
+    syncAll().catch(() => {});
   </script>
 </body>
 </html>
